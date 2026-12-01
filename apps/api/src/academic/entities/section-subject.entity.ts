@@ -13,6 +13,7 @@ import { ClassSubject } from "./class-subject.entity";
 import { TeacherAssignment } from "./teacher-assignment.entity";
 
 @Entity({ name: "section_subjects" })
+@Index("UQ_section_subjects_code", ["code"], { unique: true })
 @Index(
   "UQ_section_subjects_section_class_subject",
   ["sectionId", "classSubjectId"],
@@ -30,6 +31,9 @@ import { TeacherAssignment } from "./teacher-assignment.entity";
 export class SectionSubject {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
+
+  @Column({ type: "varchar", length: 32 })
+  code!: string;
 
   @Column({ type: "uuid" })
   sectionId!: string;

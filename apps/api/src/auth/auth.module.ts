@@ -45,6 +45,6 @@ import { AuthMailService } from "./auth-mail.service";
     { provide: APP_GUARD, useExisting: AuthenticationGuard },
     { provide: APP_GUARD, useExisting: AuthorizationGuard },
   ],
-  exports: [AuthService],
+  exports: [AuthService, EmailOutboxService, EmailOutboxCryptoService],
 })
 export class AuthModule {}

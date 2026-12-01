@@ -49,6 +49,8 @@ const hi = {
     "पासवर्ड रिकवरी चालू करने के लिए खाते का ईमेल सत्यापित करें।",
   backToDashboard: "डैशबोर्ड पर वापस जाएँ",
   emailVerifySubject: "अपना SchoolERP ईमेल सत्यापित करें",
+  emailFamilySetupSubject: "अपना SchoolERP परिवार खाता सेट करें",
+  emailFamilySetupBody: "अपने साझा परिवार खाते का पासवर्ड सेट करने के लिए इस सुरक्षित लिंक का उपयोग करें: {{link}}\n\nयह लिंक 24 घंटे में समाप्त हो जाएगा और केवल एक बार उपयोग किया जा सकता है। यदि आपने अनुरोध नहीं किया है, तो इस ईमेल को अनदेखा करें।",
   emailResetSubject: "अपना SchoolERP पासवर्ड रीसेट करें",
   emailResetCompleteSubject: "आपका SchoolERP पासवर्ड बदल गया है",
   emailVerifyBody:
@@ -157,6 +159,9 @@ const hi = {
   guardians: "अभिभावक",
   relationship: "संबंध",
   familyPortalLogin: "परिवार पोर्टल लॉगिन",
+  setupFamilyAccount: "अपना परिवार खाता सेट करें",
+  setupFamilyAccountHelp: "साझा परिवार खाते के लिए पासवर्ड चुनें। लिंक केवल एक बार उपयोग किया जा सकता है और 24 घंटे में समाप्त हो जाएगा।",
+  familySetupEmailSent: "अभिभावक के ईमेल पते पर सुरक्षित खाता सेटअप लिंक भेजा गया है।",
   createFamilyPortalLogin: "अभिभावक लॉगिन बनाएँ या लिंक करें",
   familyPortalAccount: "अभिभावक खाता",
   createNewFamilyLogin: "नया परिवार लॉगिन बनाएँ",

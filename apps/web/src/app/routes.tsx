@@ -14,6 +14,7 @@ import { StaffUsersPage } from "../features/staff/StaffUsersPage";
 import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage";
 import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
 import { VerifyEmailPage } from "../features/auth/VerifyEmailPage";
+import { FamilySetupPage } from "../features/auth/FamilySetupPage";
 
 export function AppRoutes() {
   return (
@@ -24,6 +25,7 @@ export function AppRoutes() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/family-setup" element={<FamilySetupPage />} />
           <Route path="/change-password" element={<ChangePasswordRoute />} />
           <Route
             element={

@@ -13,6 +13,7 @@ import { User } from "../../auth/entities/user.entity";
 import { Section } from "./section.entity";
 
 @Entity({ name: "class_teacher_assignments" })
+@Index("UQ_class_teacher_assignments_code", ["code"], { unique: true })
 @Check('"endsOn" IS NULL OR "endsOn" >= "startsOn"')
 @Exclusion(
   'USING gist ("sectionId" WITH =, daterange("startsOn", "endsOn", \'[]\') WITH &&)',
@@ -31,6 +32,9 @@ import { Section } from "./section.entity";
 export class ClassTeacherAssignment {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
+
+  @Column({ type: "varchar", length: 32 })
+  code!: string;
 
   @Column({ type: "uuid" })
   sectionId!: string;

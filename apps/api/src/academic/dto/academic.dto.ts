@@ -37,10 +37,11 @@ export class PageQueryDto {
 }
 
 export class CreateAcademicYearDto {
+  @IsOptional()
   @IsString()
   @Length(1, 32)
   @Matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/)
-  code!: string;
+  code?: string;
 
   @IsString()
   @Length(1, 100)
@@ -66,10 +67,11 @@ export class CreateTermDto {
   @IsUUID()
   academicYearId!: string;
 
+  @IsOptional()
   @IsString()
   @Length(1, 32)
   @Matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/)
-  code!: string;
+  code?: string;
 
   @IsString()
   @Length(1, 100)
@@ -93,10 +95,11 @@ export class CreateTermDto {
 export class UpdateTermDto extends PartialType(CreateTermDto) {}
 
 export class CreateClassLevelDto {
+  @IsOptional()
   @IsString()
   @Length(1, 32)
   @Matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/)
-  code!: string;
+  code?: string;
 
   @IsString()
   @Length(1, 100)
@@ -122,10 +125,11 @@ export class CreateSectionDto {
   @IsUUID()
   classLevelId!: string;
 
+  @IsOptional()
   @IsString()
   @Length(1, 32)
   @Matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/)
-  code!: string;
+  code?: string;
 
   @IsString()
   @Length(1, 100)
@@ -153,13 +157,22 @@ export class SectionQueryDto extends PageQueryDto {
   @IsOptional()
   @IsUUID()
   classLevelId?: string;
+
+  @IsOptional()
+  @IsIn(["class", "capacity"])
+  sortBy?: "class" | "capacity";
+
+  @IsOptional()
+  @IsIn(["ASC", "DESC"])
+  sortDirection?: "ASC" | "DESC";
 }
 
 export class CreateSubjectDto {
+  @IsOptional()
   @IsString()
   @Length(1, 32)
   @Matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/)
-  code!: string;
+  code?: string;
 
   @IsString()
   @Length(1, 120)

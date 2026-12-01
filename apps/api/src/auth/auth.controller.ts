@@ -31,6 +31,7 @@ import { ResetPasswordDto } from "./dto/reset-password.dto";
 import { BeginEmailVerificationDto } from "./dto/begin-email-verification.dto";
 import { VerifyEmailDto } from "./dto/verify-email.dto";
 import { SupportedLanguage } from "@schoolerp/i18n";
+import { SetupFamilyAccountDto } from "./dto/setup-family-account.dto";
 
 function requestLanguage(request: Request): SupportedLanguage {
   const accepted = request.get("accept-language")?.toLowerCase() || "en";
@@ -86,6 +87,19 @@ export class AuthController {
       input.newPassword,
       request.ip || "unknown",
       requestLanguage(request),
+    );
+  }
+
+  @Public()
+  @Post("setup-family-account")
+  setupFamilyAccount(
+    @Body() input: SetupFamilyAccountDto,
+    @Req() request: Request,
+  ) {
+    return this.auth.setupFamilyAccount(
+      input.token,
+      input.newPassword,
+      request.ip || "unknown",
     );
   }
 
@@ -166,7 +180,7 @@ export class AuthController {
   @ApiBearerAuth()
   @Get("users")
   listUsers(@Query() query: ListUsersDto) {
-    return this.auth.listUsers(query.page, query.pageSize);
+    return this.auth.listUsers(query.page, query.pageSize, query.role);
   }
 
   @RequirePermissions(Permission.USER_MANAGE)

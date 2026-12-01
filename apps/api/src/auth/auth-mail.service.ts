@@ -8,6 +8,7 @@ export interface AuthEmailMessage {
   recipient: string;
   link?: string;
   language: SupportedLanguage;
+  familySetup?: boolean;
 }
 
 function escapeHtml(value: string): string {
@@ -70,7 +71,7 @@ export class AuthMailService {
         body: JSON.stringify({
           sender: { name: senderName, email: sender },
           to: [{ email: message.recipient }],
-          subject: this.subject(message.kind, message.language),
+          subject: this.subject(message),
           textContent: this.body(message),
           htmlContent: this.html(message, senderName),
         }),
@@ -116,8 +117,10 @@ export class AuthMailService {
     return this.testMessages.splice(0);
   }
 
-  private subject(kind: EmailOutboxKind, language: SupportedLanguage): string {
-    const copy = locales[language];
+  private subject(message: AuthEmailMessage): string {
+    const copy = locales[message.language];
+    if (message.familySetup) return copy.emailFamilySetupSubject;
+    const kind = message.kind;
     if (kind === EmailOutboxKind.VERIFY_EMAIL) return copy.emailVerifySubject;
     if (kind === EmailOutboxKind.PASSWORD_RESET) return copy.emailResetSubject;
     return copy.emailResetCompleteSubject;
@@ -125,6 +128,8 @@ export class AuthMailService {
 
   private body(message: AuthEmailMessage): string {
     const copy = locales[message.language];
+    if (message.familySetup)
+      return copy.emailFamilySetupBody.replace("{{link}}", message.link || "");
     const template =
       message.kind === EmailOutboxKind.VERIFY_EMAIL
         ? copy.emailVerifyBody

@@ -342,6 +342,92 @@ export class AuthService {
     return { message: locales[language].resetPasswordSuccess };
   }
 
+  async setupFamilyAccount(
+    token: string,
+    newPassword: string,
+    ipAddress: string,
+  ) {
+    await this.rateLimit.checkResetRedemption(token, ipAddress);
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+      throw new BadRequestException("This setup link is invalid or expired.");
+    }
+    const tokenHash = this.hash(token);
+    const passwordHash = await this.hashPassword(newPassword);
+    await this.dataSource.transaction(async (manager) => {
+      const initial = await manager
+        .getRepository(EmailVerificationToken)
+        .findOne({ where: { tokenHash }, select: { id: true, userId: true } });
+      if (!initial)
+        throw new BadRequestException("This setup link is invalid or expired.");
+      const user = await manager
+        .getRepository(User)
+        .createQueryBuilder("user")
+        .leftJoinAndSelect("user.roleAssignments", "roleAssignment")
+        .where("user.id = :id", { id: initial.userId })
+        .setLock("pessimistic_write", undefined, ["user"])
+        .getOne();
+      const setupToken = await manager
+        .getRepository(EmailVerificationToken)
+        .createQueryBuilder("token")
+        .where("token.id = :id AND token.tokenHash = :tokenHash", {
+          id: initial.id,
+          tokenHash,
+        })
+        .setLock("pessimistic_write")
+        .getOne();
+      const isParent = user?.roleAssignments.some(
+        (assignment) => assignment.role === UserRole.PARENT,
+      );
+      if (
+        !user ||
+        !setupToken ||
+        !isParent ||
+        !user.mustChangePassword ||
+        user.emailVerifiedAt ||
+        user.status !== UserStatus.ACTIVE ||
+        setupToken.usedAt ||
+        setupToken.expiresAt <= new Date() ||
+        user.emailVersion !== setupToken.emailVersion
+      ) {
+        throw new BadRequestException("This setup link is invalid or expired.");
+      }
+      const now = new Date();
+      setupToken.usedAt = now;
+      await manager.getRepository(EmailVerificationToken).save(setupToken);
+      await manager.getRepository(User).update(user.id, {
+        passwordHash,
+        mustChangePassword: false,
+        emailVerifiedAt: now,
+      });
+      await manager
+        .getRepository(EmailVerificationToken)
+        .update({ userId: user.id, usedAt: IsNull() }, { usedAt: now });
+      await manager.query(
+        `UPDATE "email_outbox" SET "status"='EXPIRED',
+          "payloadCiphertext"=NULL, "payloadNonce"=NULL, "payloadTag"=NULL,
+          "keyVersion"=NULL, "leaseId"=NULL, "leaseExpiresAt"=NULL,
+          "lastErrorCode"='family_setup_completed'
+         WHERE "userId"=$1 AND "kind"='VERIFY_EMAIL'
+           AND "status" IN ('QUEUED','PROCESSING')`,
+        [user.id],
+      );
+      await manager
+        .getRepository(AuthSession)
+        .update({ userId: user.id, revokedAt: IsNull() }, { revokedAt: now });
+      await this.audit.recordEvent(
+        {
+          actorId: user.id,
+          action: "auth.family_account.setup_completed",
+          entityName: "user",
+          entityId: user.id,
+          ipAddress,
+        },
+        manager,
+      );
+    });
+    return { message: "Family account setup complete. You can now sign in." };
+  }
+
   async beginEmailVerification(
     actor: AuthenticatedUser,
     currentPassword: string,
@@ -769,8 +855,8 @@ export class AuthService {
     };
   }
 
-  async listUsers(page: number, pageSize: number) {
-    const [users, total] = await this.users
+  async listUsers(page: number, pageSize: number, role?: UserRole) {
+    const query = this.users
       .createQueryBuilder("user")
       .select([
         "user.id",
@@ -781,7 +867,9 @@ export class AuthService {
         "user.createdAt",
       ])
       .leftJoinAndSelect("user.roleAssignments", "roleAssignment")
-      .orderBy("user.createdAt", "DESC")
+      .orderBy("user.createdAt", "DESC");
+    if (role) query.andWhere("roleAssignment.role = :role", { role });
+    const [users, total] = await query
       .skip((page - 1) * pageSize)
       .take(pageSize)
       .getManyAndCount();

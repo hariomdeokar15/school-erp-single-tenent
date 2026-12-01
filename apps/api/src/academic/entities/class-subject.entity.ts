@@ -13,6 +13,7 @@ import { ClassLevel } from "./class-level.entity";
 import { Subject } from "./subject.entity";
 
 @Entity({ name: "class_subjects" })
+@Index("UQ_class_subjects_code", ["code"], { unique: true })
 @Index(
   "UQ_class_subjects_year_level_subject",
   ["academicYearId", "classLevelId", "subjectId"],
@@ -28,6 +29,9 @@ import { Subject } from "./subject.entity";
 export class ClassSubject {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
+
+  @Column({ type: "varchar", length: 32 })
+  code!: string;
 
   @Column({ type: "uuid" })
   academicYearId!: string;

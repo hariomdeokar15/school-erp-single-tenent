@@ -8,8 +8,8 @@ type LocaleMessages = { [Key in keyof typeof en]: string };
 
 export const locales: Record<SupportedLanguage, LocaleMessages> = {
   en,
-  hi,
-  mr,
+  hi: { ...en, ...hi },
+  mr: { ...en, ...mr },
 };
 
 export type TranslationKey = keyof typeof en;

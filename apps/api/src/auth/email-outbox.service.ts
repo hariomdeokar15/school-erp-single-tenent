@@ -350,6 +350,7 @@ export class EmailOutboxService implements OnModuleInit, OnModuleDestroy {
     try {
       const user = await this.dataSource.getRepository(User).findOne({
         where: { id: row.userId, emailVersion: row.emailVersion },
+        relations: { roleAssignments: true },
       });
       if (
         !user ||
@@ -426,9 +427,15 @@ export class EmailOutboxService implements OnModuleInit, OnModuleDestroy {
         row.kind,
         row.emailVersion,
       );
+      const isFamilySetup =
+        row.kind === EmailOutboxKind.VERIFY_EMAIL &&
+        user.mustChangePassword &&
+        user.roleAssignments.some((assignment) => assignment.role === "PARENT");
       const page =
         row.kind === EmailOutboxKind.VERIFY_EMAIL
-          ? "verify-email"
+          ? isFamilySetup
+            ? "family-setup"
+            : "verify-email"
           : "reset-password";
       const link =
         row.kind === EmailOutboxKind.PASSWORD_RESET_COMPLETE
@@ -439,6 +446,7 @@ export class EmailOutboxService implements OnModuleInit, OnModuleDestroy {
         recipient: user.email,
         link,
         language: row.language,
+        familySetup: isFamilySetup,
       });
       await this.finish(row, EmailOutboxStatus.ACCEPTED, null);
     } catch (error) {

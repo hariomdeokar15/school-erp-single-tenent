@@ -8,6 +8,7 @@ import { fetchApi } from "../../lib/api-client";
 import { useAuth } from "../auth/AuthContext";
 import { StudentField } from "./StudentField";
 import { StudentStatusBadge } from "./StudentStatusBadge";
+import { useToast } from "../shared/ToastProvider";
 
 type PageResult<T> = {
   items: T[];
@@ -24,7 +25,7 @@ type Student = {
   dateOfBirth?: string | null;
 };
 type CreatedStudent = Student & {
-  familyPortal?: { email: string; temporaryPassword?: string };
+  familyPortal?: { email: string; setupEmailQueued?: boolean };
 };
 type FamilyPortalAccount = {
   userId: string;
@@ -47,6 +48,7 @@ export function StudentsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const notify = useToast();
   const canWrite =
     user?.permissions.includes(Permission.STUDENT_WRITE) ?? false;
   const role = user?.roles[0];
@@ -65,10 +67,6 @@ export function StudentsPage() {
     "CREATE" | "LINK_EXISTING"
   >("CREATE");
   const [formError, setFormError] = useState("");
-  const [createdFamilyCredentials, setCreatedFamilyCredentials] = useState<{
-    email: string;
-    temporaryPassword: string;
-  } | null>(null);
   const [statusActionError, setStatusActionError] = useState("");
   const canPromote =
     user?.roles.some((item) =>
@@ -114,13 +112,12 @@ export function StudentsPage() {
     onSuccess: async (created) => {
       await queryClient.invalidateQueries({ queryKey: ["students"] });
       setShowCreate(false);
-      if (created.familyPortal?.temporaryPassword) {
-        setCreatedFamilyCredentials({
-          email: created.familyPortal.email,
-          temporaryPassword: created.familyPortal.temporaryPassword,
-        });
-        return;
-      }
+      notify(
+        created.familyPortal?.setupEmailQueued
+          ? t("familySetupEmailSent")
+          : t("successSaved"),
+        "success",
+      );
       navigate(`/students/${created.id}`);
     },
     onError: () => setFormError(t("requestFailed")),
@@ -193,7 +190,6 @@ export function StudentsPage() {
             onClick={() => {
               setShowCreate((current) => !current);
               setFormError("");
-              setCreatedFamilyCredentials(null);
             }}
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
           >
@@ -348,42 +344,6 @@ export function StudentsPage() {
             </button>
           </div>
         </form>
-      )}
-
-      {createdFamilyCredentials && (
-        <section
-          aria-labelledby="family-portal-credentials"
-          className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4"
-        >
-          <h2
-            id="family-portal-credentials"
-            className="font-semibold text-slate-900"
-          >
-            {t("temporaryCredentials")}
-          </h2>
-          <p className="text-sm text-slate-700">
-            {createdFamilyCredentials.email}
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <code className="select-all rounded bg-white px-3 py-2 font-mono text-sm">
-              {createdFamilyCredentials.temporaryPassword}
-            </code>
-            <button
-              type="button"
-              onClick={() =>
-                void navigator.clipboard.writeText(
-                  createdFamilyCredentials.temporaryPassword,
-                )
-              }
-              className="min-h-10 rounded-lg border border-amber-300 bg-white px-3 text-sm font-medium"
-            >
-              {t("copyPassword")}
-            </button>
-          </div>
-          <p className="text-xs text-slate-600">
-            {t("generatedPasswordNotice")}
-          </p>
-        </section>
       )}
 
       {statusActionError && (

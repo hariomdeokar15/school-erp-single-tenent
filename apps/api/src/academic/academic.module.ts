@@ -3,6 +3,8 @@ import { TypeOrmModule } from "@nestjs/typeorm";
 import { AuditModule } from "../audit/audit.module";
 import { RoleAssignment } from "../auth/entities/role-assignment.entity";
 import { User } from "../auth/entities/user.entity";
+import { EmailVerificationToken } from "../auth/entities/email-verification-token.entity";
+import { AuthModule } from "../auth/auth.module";
 import { AcademicController } from "./academic.controller";
 import { AcademicService } from "./academic.service";
 import { AcademicYear } from "./entities/academic-year.entity";
@@ -45,7 +47,9 @@ import { StudentService } from "./student.service";
       EnrollmentPlacement,
       User,
       RoleAssignment,
+      EmailVerificationToken,
     ]),
+    AuthModule,
     AuditModule,
   ],
   controllers: [

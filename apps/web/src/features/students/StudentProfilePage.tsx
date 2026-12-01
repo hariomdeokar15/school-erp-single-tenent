@@ -9,6 +9,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { Permission } from "@schoolerp/contracts";
 import { fetchApi } from "../../lib/api-client";
+import { useToast } from "../shared/ToastProvider";
 import { useAuth } from "../auth/AuthContext";
 
 type Student = {
@@ -115,18 +116,33 @@ export function StudentProfilePage() {
                 required: true,
               },
               {
+                name: "classLevelId",
+                label: "classLevel",
+                type: "select",
+                optionPath: "/api/v1/academic/class-levels",
+                optionLabelFields: ["name", "code"],
+                required: true,
+                formOnly: true,
+              },
+              {
                 name: "sectionId",
                 label: "section",
                 type: "select",
                 optionPath: "/api/v1/academic/sections",
                 optionLabelFields: ["name", "code"],
-                dependsOn: "academicYearId",
+                dependsOn: ["academicYearId", "classLevelId"],
                 required: true,
               },
               {
                 name: "enrollmentDate",
                 label: "enrollmentDate",
                 type: "date",
+                dependsOn: ["academicYearId"],
+                minDateFromOption: {
+                  dependsOn: "academicYearId",
+                  optionPath: "/api/v1/academic/years",
+                  dateField: "startsOn",
+                },
                 required: true,
               },
             ]}
@@ -361,8 +377,14 @@ type ActionField = {
   options?: { value: string; label: string }[];
   optionPath?: string;
   optionLabelFields?: string[];
-  dependsOn?: string;
+  dependsOn?: string[];
   valueType?: "boolean";
+  formOnly?: boolean;
+  minDateFromOption?: {
+    dependsOn: string;
+    optionPath: string;
+    dateField: string;
+  };
 };
 function ActionForm({
   title,
@@ -380,6 +402,7 @@ function ActionForm({
   confirmBeforeSubmit?: boolean;
 }) {
   const { t } = useTranslation();
+  const notify = useToast();
   const queryClient = useQueryClient();
   const [message, setMessage] = useState("");
   const [selectedValues, setSelectedValues] = useState<Record<string, string>>(
@@ -415,13 +438,17 @@ function ActionForm({
       fetchApi(path, { method, body: JSON.stringify(payload) }),
     onSuccess: async () => {
       setMessage(t("successSaved"));
+      notify(t("successSaved"));
       await Promise.all(
         invalidate.map((queryKey) =>
           queryClient.invalidateQueries({ queryKey }),
         ),
       );
     },
-    onError: () => setMessage(t("requestFailed")),
+    onError: () => {
+      setMessage(t("requestFailed"));
+      notify(t("requestFailed"), "error");
+    },
   });
   return (
     <form
@@ -432,6 +459,7 @@ function ActionForm({
         const data = new FormData(event.currentTarget);
         const payload: Record<string, unknown> = {};
         fields.forEach((field) => {
+          if (field.formOnly) return;
           const value = String(data.get(field.name) ?? "").trim();
           if (value) {
             payload[field.name] =
@@ -451,13 +479,27 @@ function ActionForm({
     >
       <h2 className="mb-4 font-semibold text-slate-900">{title}</h2>
       <div className="grid gap-3 sm:grid-cols-2">
-        {fields.map((field) => (
+        {fields.map((field) => {
+          const minDateOption = field.minDateFromOption;
+          const minDateRecord = minDateOption
+            ? optionsByPath
+                .get(minDateOption.optionPath)
+                ?.find(
+                  (option) =>
+                    option.id === selectedValues[minDateOption.dependsOn],
+                )
+            : undefined;
+          const minDate = minDateOption
+            ? String(minDateRecord?.[minDateOption.dateField] ?? "")
+            : undefined;
+          return (
           <Field
             key={field.name}
             name={field.name}
             label={t(field.label)}
             type={field.type}
             required={field.required}
+            minDate={minDate || undefined}
             defaultValue={field.defaultValue}
             options={getActionFieldOptions(
               field,
@@ -466,13 +508,13 @@ function ActionForm({
             )}
             value={selectedValues[field.name] ?? field.defaultValue ?? ""}
             disabled={Boolean(
-              field.dependsOn && !selectedValues[field.dependsOn],
+              field.dependsOn?.some((dependency) => !selectedValues[dependency]),
             )}
             onChange={(value) =>
               setSelectedValues((current) => {
                 const updated = { ...current, [field.name]: value };
                 fields
-                  .filter((dependent) => dependent.dependsOn === field.name)
+                  .filter((dependent) => dependent.dependsOn?.includes(field.name))
                   .forEach((dependent) => {
                     updated[dependent.name] = "";
                   });
@@ -480,7 +522,8 @@ function ActionForm({
               })
             }
           />
-        ))}
+          );
+        })}
       </div>
       {message && (
         <p role="status" className="mt-3 text-sm text-slate-600">
@@ -507,6 +550,7 @@ function Field({
   options,
   value,
   disabled = false,
+  minDate,
   onChange,
 }: {
   name: string;
@@ -517,6 +561,7 @@ function Field({
   options?: { value: string; label: string }[];
   value?: string;
   disabled?: boolean;
+  minDate?: string;
   onChange?: (value: string) => void;
 }) {
   const { t } = useTranslation();
@@ -545,6 +590,7 @@ function Field({
           type={type}
           required={required}
           defaultValue={defaultValue}
+          min={type === "date" ? minDate : undefined}
           className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
         />
       )}
@@ -559,14 +605,15 @@ function getActionFieldOptions(
 ): { value: string; label: string }[] {
   if (field.options) return field.options;
   if (!field.optionPath) return [];
-  const dependency = field.dependsOn
-    ? selectedValues[field.dependsOn]
-    : undefined;
+  const dependencies = field.dependsOn ?? [];
   return (optionsByPath.get(field.optionPath) ?? [])
     .filter(
-      (item) =>
-        !field.dependsOn ||
-        (Boolean(dependency) && item.academicYearId === dependency),
+      (item) => dependencies.every((dependency) => {
+        const selected = selectedValues[dependency];
+        if (!selected) return false;
+        const recordField = dependency === "academicYearId" ? "academicYearId" : dependency;
+        return String(item[recordField] ?? "") === selected;
+      }),
     )
     .map((item) => {
       const label = (field.optionLabelFields ?? ["name", "code", "email"])

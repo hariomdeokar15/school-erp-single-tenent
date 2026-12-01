@@ -15,11 +15,14 @@ import {
   Repository,
 } from "typeorm";
 import * as argon2 from "argon2";
-import { randomBytes } from "crypto";
+import { createHash, randomBytes } from "crypto";
 import { AuditEvent } from "../audit/entities/audit-event.entity";
 import { AuthenticatedUser } from "../auth/auth.types";
 import { RoleAssignment } from "../auth/entities/role-assignment.entity";
 import { User, UserStatus } from "../auth/entities/user.entity";
+import { EmailVerificationToken } from "../auth/entities/email-verification-token.entity";
+import { EmailOutboxKind } from "../auth/entities/email-outbox.entity";
+import { EmailOutboxService } from "../auth/email-outbox.service";
 import { Guardian } from "./entities/guardian.entity";
 import {
   AcademicYear,
@@ -74,6 +77,7 @@ export class StudentService {
     @InjectRepository(Section)
     private readonly sections: Repository<Section>,
     private readonly dataSource: DataSource,
+    private readonly emailOutbox: EmailOutboxService,
   ) {}
 
   async list(
@@ -448,12 +452,12 @@ export class StudentService {
     actor: AuthenticatedUser,
     context: AuditRequestContext,
   ): Promise<Record<string, unknown>> {
-    const temporaryFamilyPassword =
+    const inaccessibleInitialSecret =
       input.familyPortal?.action === "CREATE"
         ? randomBytes(24).toString("base64url")
         : undefined;
-    const familyPasswordHash = temporaryFamilyPassword
-      ? await argon2.hash(temporaryFamilyPassword, {
+    const familyPasswordHash = inaccessibleInitialSecret
+      ? await argon2.hash(inaccessibleInitialSecret, {
           type: argon2.argon2id,
           memoryCost: 19_456,
           timeCost: 2,
@@ -482,7 +486,7 @@ export class StudentService {
           student.id,
         );
         let familyPortalAccount:
-          { email: string; temporaryPassword?: string } | undefined;
+          { email: string; setupEmailQueued?: boolean } | undefined;
         if (input.familyPortal?.action === "LINK_EXISTING") {
           const portal = input.familyPortal;
           const user = await manager.getRepository(User).findOne({
@@ -575,6 +579,28 @@ export class StudentService {
             user.id,
             { role: UserRole.PARENT, studentId: student.id },
           );
+          const token = randomBytes(32).toString("base64url");
+          const verification = await manager
+            .getRepository(EmailVerificationToken)
+            .save(
+              manager.getRepository(EmailVerificationToken).create({
+                userId: user.id,
+                tokenHash: createHash("sha256").update(token).digest("hex"),
+                emailVersion: user.emailVersion,
+                language: "en",
+                expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+                usedAt: null,
+              }),
+            );
+          await this.emailOutbox.enqueueLink(manager, {
+            userId: user.id,
+            kind: EmailOutboxKind.VERIFY_EMAIL,
+            tokenId: verification.id,
+            emailVersion: user.emailVersion,
+            language: "en",
+            token,
+            expiresAt: verification.expiresAt,
+          });
           await this.recordAuditWithManager(
             manager,
             actor,
@@ -586,7 +612,7 @@ export class StudentService {
           );
           familyPortalAccount = {
             email: user.email,
-            temporaryPassword: temporaryFamilyPassword,
+            setupEmailQueued: true,
           };
         }
         return { student, familyPortalAccount };
