@@ -35,7 +35,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       } else if (typeof res === "object" && res !== null) {
         const resObj = res as Record<string, unknown>;
         message =
-          typeof resObj.message === "string" ? resObj.message : exception.message;
+          typeof resObj.message === "string"
+            ? resObj.message
+            : exception.message;
         errorCode =
           typeof resObj.error === "string" ? resObj.error : exception.name;
         if (Array.isArray(resObj.message)) {

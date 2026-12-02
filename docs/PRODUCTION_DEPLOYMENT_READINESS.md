@@ -140,9 +140,10 @@ In either model, define who owns each school tenant, how a user can belong to on
 
 As of this document date, the user approved local-development implementation using the non-delivering sink and specified that provider setup and activation remain manual prerequisites. Production deployment, real email sending, paid usage, and staff-assisted recovery are not approved by that local-development approval. Obtain separate explicit approval for any production deployment or real-email test after the gates above are complete.
 
-
 # connect to email for forget password functionality
+
 To send real recovery emails, you’ll need to:
+
 - Set up a transactional email provider account. The code currently supports Brevo.
 - Verify a sender address or domain with the provider and create an API key.
 - Configure the API and frontend URLs, email transport, sender details, and the outbox encryption key in the environment.

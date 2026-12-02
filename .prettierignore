@@ -1,0 +1,4 @@
+# Applied M2 migrations: keep their reviewed migration sources immutable.
+apps/api/src/database/migrations/2026103100000-M2AcademicStudentFoundation.ts
+apps/api/src/database/migrations/2026110400000-M2StudentLifecycleAndGuardianHistory.ts
+apps/api/src/database/migrations/2026112900000-AcademicGeneratedCodes.ts

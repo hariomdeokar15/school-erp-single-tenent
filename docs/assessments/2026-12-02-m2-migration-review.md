@@ -94,15 +94,15 @@ No other application insert path into these four tables was found. Student impor
   - `AcademicGeneratedCodes2026112900000` backfill (`ROW_NUMBER() OVER (ORDER BY "createdAt", "id")`) is deterministic, fits `varchar(32)`, and does not collide with year-prefixed runtime codes.
   - All three migrations execute transactionally under TypeORM, so mid-migration failures roll back cleanly. `2026110400000` `down()` blocks rollback once any guardian link has ended; `2026103100000` and `2026112900000` `down()` are destructive and guarded by `migration-revert-guard.cjs`.
 - **Design decisions (no speculative schema changes made):**
-  - *Academic year & term overlap:* Keep as product policy decisions; do not add DB exclusion constraints until product confirms overlapping years/terms are never allowed (sibling-term non-overlap is the stronger candidate for a future migration).
-  - *Cross-table placement bounds:* Keep current transactional `pessimistic_write` enforcement in `StudentService` (`addPlacement`, `closeEnrollment`); only add a DB trigger migration if direct SQL writers are introduced.
+  - _Academic year & term overlap:_ Keep as product policy decisions; do not add DB exclusion constraints until product confirms overlapping years/terms are never allowed (sibling-term non-overlap is the stronger candidate for a future migration).
+  - _Cross-table placement bounds:_ Keep current transactional `pessimistic_write` enforcement in `StudentService` (`addPlacement`, `closeEnrollment`); only add a DB trigger migration if direct SQL writers are introduced.
 - **Rollback, forward-only policy, and backup/recovery (Confirmed):**
   - All three M2 migrations are forward-only once applied to shared/staging/production databases; schema fixes require a new migration (`> 2026112900000`).
   - Staging/production deploys must take a verified PostgreSQL snapshot (`pg_dump` or managed snapshot) before `migration:run`, and use snapshot/PITR restore or a forward-fix migration rather than `migration:revert`.
 
 ## Human reviewer checklist
 
-- [x] Review migration constraints, backfill determinism, data retention, and failure behavior. *(Recorded in Senior engineering review findings above.)*
-- [x] Decide whether year/term overlap is allowed and whether cross-table placement bounds need database enforcement. *(Recorded above; pending final product confirmation for year/term overlap.)*
-- [x] Confirm rollback/forward-only policy and database backup/recovery expectations. *(Confirmed forward-only + pre-migration backup policy.)*
-- [ ] Record review findings and approval on the PR. Do not mark this gate passed before that review. *(Pending human PR approval on GitHub and isolating unrelated uncommitted worktree changes.)*
+- [x] Review migration constraints, backfill determinism, data retention, and failure behavior. _(Recorded in Senior engineering review findings above.)_
+- [x] Decide whether year/term overlap is allowed and whether cross-table placement bounds need database enforcement. _(Recorded above; pending final product confirmation for year/term overlap.)_
+- [x] Confirm rollback/forward-only policy and database backup/recovery expectations. _(Confirmed forward-only + pre-migration backup policy.)_
+- [ ] Record review findings and approval on the PR. Do not mark this gate passed before that review. _(Pending human PR approval on GitHub and isolating unrelated uncommitted worktree changes.)_

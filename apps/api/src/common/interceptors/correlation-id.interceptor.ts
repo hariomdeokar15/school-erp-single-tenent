@@ -11,12 +11,10 @@ import { randomUUID } from "crypto";
 @Injectable()
 export class CorrelationIdInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const request = context
-      .switchToHttp()
-      .getRequest<{
-        headers: Record<string, string | string[] | undefined>;
-        correlationId?: string;
-      }>();
+    const request = context.switchToHttp().getRequest<{
+      headers: Record<string, string | string[] | undefined>;
+      correlationId?: string;
+    }>();
     const response = context.switchToHttp().getResponse();
 
     const headerValue = request.headers[CORRELATION_ID_HEADER];

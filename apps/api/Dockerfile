@@ -9,7 +9,7 @@ COPY packages/ ./packages/
 COPY apps/api/ ./apps/api/
 
 RUN pnpm install --frozen-lockfile
-RUN pnpm --filter @schoolerp/api build
+RUN pnpm --filter @schoolerp/api... run build
 
 FROM node:20-alpine AS runner
 
@@ -21,6 +21,7 @@ ENV PORT=3000
 COPY --from=builder /app/apps/api/dist ./dist
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/apps/api/package.json ./package.json
+COPY --from=builder /app/packages ./packages
 
 EXPOSE 3000
 
