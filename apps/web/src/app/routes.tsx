@@ -15,6 +15,7 @@ import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage";
 import { ResetPasswordPage } from "../features/auth/ResetPasswordPage";
 import { VerifyEmailPage } from "../features/auth/VerifyEmailPage";
 import { FamilySetupPage } from "../features/auth/FamilySetupPage";
+import { AcademicReportsPage } from "../features/reports/AcademicReportsPage";
 
 export function AppRoutes() {
   return (
@@ -72,6 +73,14 @@ export function AppRoutes() {
               element={
                 <PermissionRoute permission="student:write">
                   <StudentPromotionPage />
+                </PermissionRoute>
+              }
+            />
+            <Route
+              path="reports/academic"
+              element={
+                <PermissionRoute permission="student:read">
+                  <AcademicReportsPage />
                 </PermissionRoute>
               }
             />

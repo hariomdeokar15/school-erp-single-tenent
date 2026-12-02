@@ -27,11 +27,21 @@ type PageResult<T> = {
 };
 
 const roles = Object.values(UserRole);
+const staffRoles = new Set<string>([
+  UserRole.OWNER,
+  UserRole.PRINCIPAL,
+  UserRole.ADMIN,
+  UserRole.ADMISSIONS_OFFICER,
+  UserRole.ACCOUNTANT,
+  UserRole.TEACHER,
+  UserRole.TRANSPORT_MANAGER,
+]);
 
 export function StaffUsersPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
+  const [activeTab, setActiveTab] = useState<"staff" | "users">("staff");
   const [message, setMessage] = useState("");
   const [createdCredentials, setCreatedCredentials] =
     useState<CreatedUserCredentials | null>(null);
@@ -56,6 +66,17 @@ export function StaffUsersPage() {
     },
     onError: () => setMessage(t("requestFailed")),
   });
+  const staffAccounts = (users.data?.items ?? []).filter((user) =>
+    user.roles.some((role) => staffRoles.has(role)),
+  );
+  const portalAccounts = (users.data?.items ?? []).filter(
+    (user) =>
+      user.roles.some(
+        (role) => role === UserRole.PARENT || role === UserRole.STUDENT,
+      ) || !user.roles.some((role) => staffRoles.has(role)),
+  );
+  const visibleAccounts =
+    activeTab === "staff" ? staffAccounts : portalAccounts;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -97,6 +118,7 @@ export function StaffUsersPage() {
 
       {showCreate && (
         <form
+          key={activeTab}
           onSubmit={submit}
           className="grid gap-4 rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm sm:grid-cols-2"
         >
@@ -127,7 +149,9 @@ export function StaffUsersPage() {
             <select
               name="role"
               required
-              defaultValue={UserRole.TEACHER}
+              defaultValue={
+                activeTab === "staff" ? UserRole.TEACHER : UserRole.PARENT
+              }
               className="mt-1.5 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
             >
               {roles.map((role) => (
@@ -176,7 +200,10 @@ export function StaffUsersPage() {
           aria-labelledby="new-account-credentials"
           className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4"
         >
-          <h2 id="new-account-credentials" className="font-semibold text-slate-900">
+          <h2
+            id="new-account-credentials"
+            className="font-semibold text-slate-900"
+          >
             {t("temporaryCredentials")}
           </h2>
           <p className="text-sm text-slate-700">{createdCredentials.email}</p>
@@ -196,9 +223,42 @@ export function StaffUsersPage() {
               {t("copyPassword")}
             </button>
           </div>
-          <p className="text-xs text-slate-600">{t("generatedPasswordNotice")}</p>
+          <p className="text-xs text-slate-600">
+            {t("generatedPasswordNotice")}
+          </p>
         </section>
       )}
+
+      <div
+        className="flex gap-1 border-b border-slate-200"
+        role="tablist"
+        aria-label={t("staffUserCategories")}
+      >
+        <button
+          id="staff-tab"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "staff"}
+          aria-controls="staff-user-panel"
+          onClick={() => setActiveTab("staff")}
+          className={`min-h-11 border-b-2 px-4 text-sm font-semibold ${activeTab === "staff" ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}
+        >
+          {t("staffTab")}{" "}
+          <span className="ml-1 text-xs">({staffAccounts.length})</span>
+        </button>
+        <button
+          id="users-tab"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "users"}
+          aria-controls="staff-user-panel"
+          onClick={() => setActiveTab("users")}
+          className={`min-h-11 border-b-2 px-4 text-sm font-semibold ${activeTab === "users" ? "border-indigo-600 text-indigo-700" : "border-transparent text-slate-500 hover:text-slate-800"}`}
+        >
+          {t("usersTab")}{" "}
+          <span className="ml-1 text-xs">({portalAccounts.length})</span>
+        </button>
+      </div>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         {users.isLoading ? (
@@ -218,14 +278,24 @@ export function StaffUsersPage() {
               {t("retry")}
             </button>
           </div>
-        ) : users.data?.items.length ? (
-          <div className="divide-y divide-slate-100">
-            {users.data.items.map((user) => (
+        ) : visibleAccounts.length ? (
+          <div
+            id="staff-user-panel"
+            role="tabpanel"
+            aria-labelledby={activeTab === "staff" ? "staff-tab" : "users-tab"}
+            className="divide-y divide-slate-100"
+          >
+            {visibleAccounts.map((user) => (
               <UserRow key={user.id} user={user} />
             ))}
           </div>
         ) : (
-          <p className="p-8 text-center text-sm text-slate-500">
+          <p
+            id="staff-user-panel"
+            role="tabpanel"
+            aria-labelledby={activeTab === "staff" ? "staff-tab" : "users-tab"}
+            className="p-8 text-center text-sm text-slate-500"
+          >
             {t("noRecords")}
           </p>
         )}

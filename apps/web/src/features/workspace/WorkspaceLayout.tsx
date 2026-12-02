@@ -103,9 +103,10 @@ const navigation: NavigationItem[] = [
   },
   {
     label: "navReports",
+    to: "/reports/academic",
     icon: ClipboardList,
-    roles: ["OWNER", "PRINCIPAL", "ADMIN", "ACCOUNTANT"],
-    comingSoon: true,
+    permission: "student:read",
+    roles: ["OWNER", "PRINCIPAL", "ADMIN"],
   },
 ];
 

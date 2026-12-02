@@ -48,7 +48,8 @@ const mr = {
   backToDashboard: "डॅशबोर्डवर परत जा",
   emailVerifySubject: "तुमचा SchoolERP ईमेल सत्यापित करा",
   emailFamilySetupSubject: "तुमचे SchoolERP कुटुंब खाते सेट करा",
-  emailFamilySetupBody: "सामायिक कुटुंब खात्याचा पासवर्ड सेट करण्यासाठी ही सुरक्षित लिंक वापरा: {{link}}\n\nही लिंक 24 तासांत कालबाह्य होईल आणि फक्त एकदाच वापरता येईल. तुम्ही विनंती केली नसेल, तर हा ईमेल दुर्लक्षित करा.",
+  emailFamilySetupBody:
+    "सामायिक कुटुंब खात्याचा पासवर्ड सेट करण्यासाठी ही सुरक्षित लिंक वापरा: {{link}}\n\nही लिंक 24 तासांत कालबाह्य होईल आणि फक्त एकदाच वापरता येईल. तुम्ही विनंती केली नसेल, तर हा ईमेल दुर्लक्षित करा.",
   emailResetSubject: "तुमचा SchoolERP पासवर्ड रीसेट करा",
   emailResetCompleteSubject: "तुमचा SchoolERP पासवर्ड बदलला आहे",
   emailVerifyBody:
@@ -99,6 +100,54 @@ const mr = {
   quickActions: "जलद कृती",
   createAcademicYear: "शैक्षणिक वर्ष तयार करा",
   addStudent: "विद्यार्थी जोडा",
+  importStudents: "विद्यार्थी आयात करा",
+  downloadStudentTemplate: "CSV नमुना डाउनलोड करा",
+  studentCsvFile: "विद्यार्थी स्प्रेडशीट (CSV)",
+  uploadStudents: "विद्यार्थी आयात करा",
+  importingStudents: "आयात सुरू आहे...",
+  studentImportHelp:
+    "नमुना Excel मध्ये भरून UTF-8 CSV म्हणून जतन करा. एका वेळी 100 पर्यंत विद्यार्थी आयात करा. विद्यार्थी क्रमांक आणि नावे आवश्यक आहेत; तारखा YYYY-MM-DD मध्ये द्या. प्रवेशासाठी चारही शैक्षणिक स्तंभ भरा आणि Academic setup मधील वर्ष, वर्ग व तुकडीचे कोड वापरा. पालकांसाठी नाव, ईमेल आणि नाते भरा. शाळेने पालकत्व व आवश्यक संमती तपासलेली असल्यासच पालकांची माहिती द्या. नवीन कुटुंब खात्यासाठी एकदाच वापरता येणारा सेटअप ईमेल पाठवला जाईल.",
+  studentImportFinished: "आयात पूर्ण: {{created}} तयार, {{failed}} वगळले.",
+  studentImportDetails:
+    "प्रवेश: {{enrolled}} · जोडलेले पालक: {{guardians}} · रांगेतील सेटअप ईमेल: {{setupEmails}}",
+  studentImportGuardianVerification:
+    "या फाइलमधील पालकांचे कायदेशीर पालकत्व आणि आवश्यक संमती शाळेने तपासली आहे, याची मी पुष्टी करतो/करते.",
+  studentImportRowError: "ओळ {{row}}: {{message}}",
+  studentImportFailed:
+    "स्प्रेडशीट आयात करता आली नाही. फाइल तपासून पुन्हा प्रयत्न करा.",
+  studentImportInvalidStudentNumber: "विद्यार्थी क्रमांकाचा नमुना चुकीचा आहे.",
+  studentImportNameInvalid:
+    "पहिले नाव आणि आडनाव आवश्यक आहे (जास्तीत जास्त 120 अक्षरे).",
+  studentImportDateInvalid:
+    "जन्मतारीख YYYY-MM-DD मधील मागील योग्य तारीख असावी.",
+  studentImportPlacementIncomplete:
+    "शैक्षणिक वर्ष, वर्ग, तुकडी आणि प्रवेश तारीख सर्व भरा.",
+  studentImportCodeTooLong:
+    "शैक्षणिक वर्ष, वर्ग किंवा तुकडीचा कोड खूप मोठा आहे.",
+  studentImportEnrollmentDateInvalid:
+    "प्रवेश तारीख YYYY-MM-DD मधील योग्य तारीख असावी.",
+  studentImportEnrollmentDateOutsideYear:
+    "प्रवेश तारीख निवडलेल्या शैक्षणिक वर्षात असावी.",
+  studentImportGuardianIncomplete:
+    "पालकाचे नाव, आडनाव, ईमेल आणि नाते सर्व भरा.",
+  studentImportGuardianFieldsInvalid:
+    "पालकाचे नाव किंवा नाते अनुमत मर्यादेपेक्षा मोठे आहे.",
+  studentImportGuardianEmailInvalid: "पालकाच्या ईमेलचा नमुना चुकीचा आहे.",
+  studentImportGuardianPhoneInvalid: "पालकाच्या फोनचा नमुना चुकीचा आहे.",
+  studentImportDuplicateStudent:
+    "विद्यार्थी क्रमांक आधीपासून आहे किंवा फाइलमध्ये पुन्हा आला आहे.",
+  studentImportAcademicCodeNotFound:
+    "शैक्षणिक वर्ष किंवा वर्गाचा कोड सापडला नाही किंवा तो निष्क्रिय आहे.",
+  studentImportSectionUnavailable:
+    "निवडलेल्या वर्ष आणि वर्गासाठी तुकडीचा कोड सक्रिय नाही.",
+  studentImportGuardianAccountConflict:
+    "पालकाचा ईमेल अशा खात्याशी जोडलेला आहे जे कुटुंब पोर्टलसाठी वापरता येत नाही.",
+  studentImportGuardianVerificationRequired:
+    "पालकांची माहिती आयात करण्यापूर्वी पालकत्व तपासणी आणि आवश्यक संमतीची पुष्टी करा.",
+  studentImportRowConflict:
+    "ही ओळ विद्यमान विद्यार्थी, खाते किंवा प्रवेशाशी विसंगत आहे.",
+  studentImportRowFailed:
+    "ही ओळ आयात करता आली नाही. शाळेची नोंद तपासून पुन्हा प्रयत्न करा.",
   addStaffUser: "कर्मचारी किंवा वापरकर्ता जोडा",
   academicYears: "शैक्षणिक वर्षे",
   studentsInScope: "तुमच्या प्रवेशातील विद्यार्थी",
@@ -153,19 +202,22 @@ const mr = {
   dateOfBirth: "जन्मतारीख",
   enrollmentDate: "नोंदणीची तारीख",
   currentPlacement: "सध्याची तुकडी",
+  sectionAssignmentUnavailable: "तुकडीची माहिती उपलब्ध नाही",
   enrollmentHistory: "नोंदणी इतिहास",
   guardians: "पालक",
   relationship: "नाते",
   familyPortalLogin: "कुटुंब पोर्टल लॉगिन",
   setupFamilyAccount: "तुमचे कुटुंब खाते सेट करा",
-  setupFamilyAccountHelp: "सामायिक कुटुंब खात्यासाठी पासवर्ड निवडा. लिंक फक्त एकदाच वापरता येईल आणि 24 तासांत कालबाह्य होईल.",
-  familySetupEmailSent: "पालकांच्या ईमेल पत्त्यावर सुरक्षित खाते सेटअप लिंक पाठवली आहे.",
+  setupFamilyAccountHelp:
+    "सामायिक कुटुंब खात्यासाठी पासवर्ड निवडा. लिंक फक्त एकदाच वापरता येईल आणि 24 तासांत कालबाह्य होईल.",
+  familySetupEmailSent:
+    "पालकांच्या ईमेल पत्त्यावर सुरक्षित खाते सेटअप लिंक पाठवण्यासाठी रांगेत आहे.",
   createFamilyPortalLogin: "पालक लॉगिन तयार करा किंवा लिंक करा",
   familyPortalAccount: "पालक खाते",
   createNewFamilyLogin: "नवीन कुटुंब लॉगिन तयार करा",
   useExistingFamilyLogin: "अस्तित्वात असलेले कुटुंब लॉगिन लिंक करा",
   familyPortalLoginHelp:
-    "हे पालक लॉगिन Parent डॅशबोर्ड उघडेल. मूल याच कुटुंब लॉगिनने जोडलेली मुले पाहू शकते.",
+    "या पालक खात्यातून Parent डॅशबोर्ड आणि जोडलेली मुले दिसतील. पासवर्ड सेट करण्यासाठी पालकांना एकदाच वापरता येणारी लिंक मिळेल.",
   guardianFirstName: "पालकाचे पहिले नाव",
   guardianLastName: "पालकांचे आडनाव",
   primaryContact: "मुख्य संपर्क",
@@ -179,7 +231,7 @@ const mr = {
   accountCreated: "खाते तयार झाले. तात्पुरते साइन-इन तपशील आता कॉपी करा.",
   passwordMinimum: "किमान 8 अक्षरांचा पासवर्ड वापरा.",
   generatedPasswordNotice:
-    "सुरक्षित तात्पुरता पासवर्ड आपोआप तयार होईल आणि फक्त एकदाच दिसेल. तो सुरक्षितपणे शेअर करा; पहिल्या साइन-इनवेळी वापरकर्त्याने तो बदलणे आवश्यक आहे.",
+    "पालकांच्या ईमेल पत्त्यावर खाते सेटअपसाठी एकदाच वापरता येणारी लिंक पाठवली जाईल.",
   temporaryCredentials: "तात्पुरते साइन-इन तपशील",
   copyPassword: "पासवर्ड कॉपी करा",
   apiConnection: "एपीआय जोडणी",
@@ -235,11 +287,18 @@ const mr = {
   createStudent: "विद्यार्थी नोंद तयार करा",
   studentProfile: "विद्यार्थी माहिती",
   studentStatus: "विद्यार्थ्याची स्थिती",
+  classFilter: "वर्ग",
+  sectionFilter: "तुकडी",
+  allClasses: "सर्व वर्ग",
+  allSections: "सर्व तुकड्या",
+  allStatuses: "सर्व स्थिती",
+  archived: "संग्रहित",
   details: "तपशील",
   enrollment: "नोंदणी",
   enrollStudent: "विद्यार्थ्याची नोंदणी करा",
   createGuardian: "पालक जोडा",
   linkAccount: "खाते जोडा",
+  editStudentDetails: "विद्यार्थ्याची माहिती संपादित करा",
   updateStudent: "विद्यार्थी माहिती बदला",
   updateRecord: "नोंद बदला",
   searchStudents: "नाव किंवा विद्यार्थी क्रमांकाने शोधा",
@@ -276,6 +335,7 @@ const mr = {
   confirmCloseEnrollment:
     "ही नोंदणी बंद करायची? यामुळे विद्यार्थ्याचा नोंदणी इतिहास बदलेल.",
   completed: "पूर्ण",
+  enrolled: "नोंदणीकृत",
   withdrawn: "मागे घेतले",
   transferred: "हस्तांतरित",
   pagination: "पृष्ठ नेव्हिगेशन",
@@ -296,6 +356,11 @@ const mr = {
   promoted: "पुढे पाठवले",
   alreadyPromoted: "आधीच पुढे पाठवले",
   archiveStudent: "संग्रहित करा",
+  deleteStudent: "विद्यार्थी हटवा",
+  confirmDeleteStudent:
+    "हा संग्रहित विद्यार्थी कायमचा हटवायचा आहे का? ही कृती पूर्ववत करता येणार नाही. खाते, पालक किंवा प्रवेश नोंदी असलेले विद्यार्थी हटवता येणार नाहीत.",
+  studentArchived: "विद्यार्थी संग्रहित केला.",
+  studentDeleted: "विद्यार्थी हटवला.",
   reactivateStudent: "पुन्हा सक्रिय करा",
   confirmArchiveStudent:
     "हा विद्यार्थी संग्रहित करायचा? त्याची नोंद आणि नोंदणी इतिहास अधिकृत कर्मचाऱ्यांना उपलब्ध राहील.",
@@ -306,6 +371,17 @@ const mr = {
     "या विद्यार्थ्यासाठी पालकाचा प्रवेश समाप्त करायचा? नात्याचा इतिहास जतन केला जाईल.",
   yes: "होय",
   no: "नाही",
+  staffUserCategories: "कर्मचारी आणि वापरकर्ता प्रकार",
+  staffTab: "कर्मचारी",
+  usersTab: "वापरकर्ते",
+  enrollmentSummaryReport: "नोंदणीचा सारांश",
+  enrollmentSummaryDescription:
+    "शैक्षणिक वर्षासाठी वर्ग आणि तुकडीनुसार नोंदणी संख्या पहा.",
+  downloadReport: "CSV डाउनलोड करा",
+  noAcademicYears: "हा अहवाल पाहण्यासाठी शैक्षणिक वर्ष तयार करा.",
+  reportTotalStudents: "विद्यार्थी",
+  reportTotals: "एकूण",
+  notPlaced: "तुकडी नियुक्त केलेली नाही",
 } as const;
 
 export default mr;

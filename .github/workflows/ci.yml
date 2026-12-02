@@ -32,7 +32,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: 'pnpm'
+          cache: "pnpm"
 
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
@@ -64,11 +64,11 @@ jobs:
         env:
           POSTGRES_USER: schoolerp
           POSTGRES_PASSWORD: ci_password
-          POSTGRES_DB: schoolerp_ci
+          POSTGRES_DB: schoolerp_m2_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U schoolerp -d schoolerp_ci"
+          --health-cmd "pg_isready -U schoolerp -d schoolerp_m2_test"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -85,7 +85,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: 'pnpm'
+          cache: "pnpm"
 
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
@@ -94,7 +94,13 @@ jobs:
         run: pnpm --filter @schoolerp/api migration:run
         env:
           NODE_ENV: test
-          DATABASE_URL: postgresql://schoolerp:ci_password@localhost:5432/schoolerp_ci
+          DATABASE_URL: postgresql://schoolerp:ci_password@localhost:5432/schoolerp_m2_test
+
+      - name: Run M2 authorization and database constraint checks
+        run: pnpm --filter @schoolerp/api test -- src/academic/student-authorization.spec.ts test/academic-constraints.postgres.spec.ts
+        env:
+          NODE_ENV: test
+          M2_TEST_DATABASE_URL: postgresql://schoolerp:ci_password@localhost:5432/schoolerp_m2_test
 
   container-build:
     name: Build API Container Image
@@ -136,10 +142,10 @@ jobs:
       - name: Run Trivy Filesystem Scan
         uses: aquasecurity/trivy-action@master
         with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          exit-code: '1'
-          severity: 'CRITICAL,HIGH'
+          scan-type: "fs"
+          scan-ref: "."
+          exit-code: "1"
+          severity: "CRITICAL,HIGH"
 
       - name: Install pnpm
         uses: pnpm/action-setup@v3
@@ -150,7 +156,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: 'pnpm'
+          cache: "pnpm"
 
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile

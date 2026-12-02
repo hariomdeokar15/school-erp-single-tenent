@@ -268,6 +268,14 @@ export class StudentQueryDto extends PageQueryDto {
 
   @IsOptional()
   @IsUUID()
+  classLevelId?: string;
+
+  @IsOptional()
+  @IsIn(["ACTIVE", "ARCHIVED"])
+  status?: "ACTIVE" | "ARCHIVED";
+
+  @IsOptional()
+  @IsUUID()
   sectionId?: string;
 
   @IsOptional()

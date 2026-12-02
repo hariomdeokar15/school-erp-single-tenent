@@ -50,7 +50,8 @@ const hi = {
   backToDashboard: "डैशबोर्ड पर वापस जाएँ",
   emailVerifySubject: "अपना SchoolERP ईमेल सत्यापित करें",
   emailFamilySetupSubject: "अपना SchoolERP परिवार खाता सेट करें",
-  emailFamilySetupBody: "अपने साझा परिवार खाते का पासवर्ड सेट करने के लिए इस सुरक्षित लिंक का उपयोग करें: {{link}}\n\nयह लिंक 24 घंटे में समाप्त हो जाएगा और केवल एक बार उपयोग किया जा सकता है। यदि आपने अनुरोध नहीं किया है, तो इस ईमेल को अनदेखा करें।",
+  emailFamilySetupBody:
+    "अपने साझा परिवार खाते का पासवर्ड सेट करने के लिए इस सुरक्षित लिंक का उपयोग करें: {{link}}\n\nयह लिंक 24 घंटे में समाप्त हो जाएगा और केवल एक बार उपयोग किया जा सकता है। यदि आपने अनुरोध नहीं किया है, तो इस ईमेल को अनदेखा करें।",
   emailResetSubject: "अपना SchoolERP पासवर्ड रीसेट करें",
   emailResetCompleteSubject: "आपका SchoolERP पासवर्ड बदल गया है",
   emailVerifyBody:
@@ -101,6 +102,52 @@ const hi = {
   quickActions: "त्वरित कार्य",
   createAcademicYear: "शैक्षणिक वर्ष बनाएँ",
   addStudent: "विद्यार्थी जोड़ें",
+  importStudents: "विद्यार्थियों का आयात करें",
+  downloadStudentTemplate: "CSV नमूना डाउनलोड करें",
+  studentCsvFile: "विद्यार्थी स्प्रेडशीट (CSV)",
+  uploadStudents: "विद्यार्थियों का आयात करें",
+  importingStudents: "आयात हो रहा है...",
+  studentImportHelp:
+    "Excel में नमूना भरकर UTF-8 CSV के रूप में सेव करें। एक बार में अधिकतम 100 विद्यार्थी आयात करें। विद्यार्थी संख्या और नाम आवश्यक हैं; तारीखें YYYY-MM-DD में दें। प्रवेश के लिए चारों शैक्षणिक कॉलम भरें और Academic setup में दिखने वाले वर्ष, कक्षा और अनुभाग कोड उपयोग करें। अभिभावक के लिए नाम, ईमेल और संबंध भरें। केवल स्कूल द्वारा सत्यापित अभिभावक और आवश्यक सहमति वाले विवरण शामिल करें। नए परिवार खाते को एक बार उपयोग होने वाला सेटअप ईमेल मिलेगा।",
+  studentImportFinished: "आयात पूरा: {{created}} बनाए गए, {{failed}} छोड़े गए।",
+  studentImportDetails:
+    "प्रवेश: {{enrolled}} · जुड़े अभिभावक: {{guardians}} · कतार में सेटअप ईमेल: {{setupEmails}}",
+  studentImportGuardianVerification:
+    "मैं पुष्टि करता/करती हूँ कि स्कूल ने इस फ़ाइल में शामिल अभिभावकों का कानूनी अधिकार और आवश्यक सहमति सत्यापित की है।",
+  studentImportRowError: "पंक्ति {{row}}: {{message}}",
+  studentImportFailed:
+    "स्प्रेडशीट आयात नहीं हो सकी। फ़ाइल जाँचकर फिर प्रयास करें।",
+  studentImportInvalidStudentNumber: "विद्यार्थी संख्या का प्रारूप अमान्य है।",
+  studentImportNameInvalid: "पहला और अंतिम नाम आवश्यक हैं (अधिकतम 120 अक्षर)।",
+  studentImportDateInvalid:
+    "जन्मतिथि YYYY-MM-DD में बीती हुई वास्तविक तारीख होनी चाहिए।",
+  studentImportPlacementIncomplete:
+    "शैक्षणिक वर्ष, कक्षा, अनुभाग और प्रवेश तारीख सभी भरें।",
+  studentImportCodeTooLong: "शैक्षणिक वर्ष, कक्षा या अनुभाग कोड बहुत लंबा है।",
+  studentImportEnrollmentDateInvalid:
+    "प्रवेश तारीख YYYY-MM-DD में वास्तविक तारीख होनी चाहिए।",
+  studentImportEnrollmentDateOutsideYear:
+    "प्रवेश तारीख चुने गए शैक्षणिक वर्ष के भीतर होनी चाहिए।",
+  studentImportGuardianIncomplete:
+    "अभिभावक का पहला नाम, अंतिम नाम, ईमेल और संबंध सभी भरें।",
+  studentImportGuardianFieldsInvalid:
+    "अभिभावक का नाम या संबंध अनुमत लंबाई से अधिक है।",
+  studentImportGuardianEmailInvalid: "अभिभावक ईमेल का प्रारूप अमान्य है।",
+  studentImportGuardianPhoneInvalid: "अभिभावक फोन का प्रारूप अमान्य है।",
+  studentImportDuplicateStudent:
+    "विद्यार्थी संख्या पहले से मौजूद है या फ़ाइल में दोहराई गई है।",
+  studentImportAcademicCodeNotFound:
+    "शैक्षणिक वर्ष या कक्षा कोड नहीं मिला या निष्क्रिय है।",
+  studentImportSectionUnavailable:
+    "चुने गए वर्ष और कक्षा के लिए अनुभाग कोड सक्रिय नहीं है।",
+  studentImportGuardianAccountConflict:
+    "अभिभावक ईमेल ऐसे खाते से जुड़ा है जिसका परिवार पोर्टल में उपयोग नहीं हो सकता।",
+  studentImportGuardianVerificationRequired:
+    "अभिभावक विवरण आयात करने से पहले सत्यापन और आवश्यक सहमति की पुष्टि करें।",
+  studentImportRowConflict:
+    "यह पंक्ति किसी मौजूदा विद्यार्थी, खाते या प्रवेश से टकराती है।",
+  studentImportRowFailed:
+    "यह पंक्ति आयात नहीं हो सकी। स्कूल रिकॉर्ड जाँचकर फिर प्रयास करें।",
   addStaffUser: "कर्मचारी या उपयोगकर्ता जोड़ें",
   academicYears: "शैक्षणिक वर्ष",
   studentsInScope: "आपकी पहुँच के विद्यार्थी",
@@ -155,19 +202,22 @@ const hi = {
   dateOfBirth: "जन्म तिथि",
   enrollmentDate: "नामांकन तिथि",
   currentPlacement: "वर्तमान अनुभाग",
+  sectionAssignmentUnavailable: "सेक्शन की जानकारी उपलब्ध नहीं है",
   enrollmentHistory: "नामांकन इतिहास",
   guardians: "अभिभावक",
   relationship: "संबंध",
   familyPortalLogin: "परिवार पोर्टल लॉगिन",
   setupFamilyAccount: "अपना परिवार खाता सेट करें",
-  setupFamilyAccountHelp: "साझा परिवार खाते के लिए पासवर्ड चुनें। लिंक केवल एक बार उपयोग किया जा सकता है और 24 घंटे में समाप्त हो जाएगा।",
-  familySetupEmailSent: "अभिभावक के ईमेल पते पर सुरक्षित खाता सेटअप लिंक भेजा गया है।",
+  setupFamilyAccountHelp:
+    "साझा परिवार खाते के लिए पासवर्ड चुनें। लिंक केवल एक बार उपयोग किया जा सकता है और 24 घंटे में समाप्त हो जाएगा।",
+  familySetupEmailSent:
+    "अभिभावक के ईमेल पते पर सुरक्षित खाता सेटअप लिंक भेजने के लिए कतार में है।",
   createFamilyPortalLogin: "अभिभावक लॉगिन बनाएँ या लिंक करें",
   familyPortalAccount: "अभिभावक खाता",
   createNewFamilyLogin: "नया परिवार लॉगिन बनाएँ",
   useExistingFamilyLogin: "मौजूदा परिवार लॉगिन लिंक करें",
   familyPortalLoginHelp:
-    "यह अभिभावक लॉगिन Parent डैशबोर्ड खोलेगा। बच्चा इसी परिवार लॉगिन से जुड़े बच्चों को देख सकता है।",
+    "इस अभिभावक खाते से Parent डैशबोर्ड और जुड़े बच्चे खुलेंगे। पासवर्ड सेट करने के लिए अभिभावक को एक बार उपयोग होने वाला लिंक मिलेगा।",
   guardianFirstName: "अभिभावक का पहला नाम",
   guardianLastName: "अभिभावक का उपनाम",
   primaryContact: "मुख्य संपर्क",
@@ -181,7 +231,7 @@ const hi = {
   accountCreated: "खाता बन गया। अस्थायी साइन-इन विवरण अभी कॉपी करें।",
   passwordMinimum: "कम से कम 8 अक्षरों का पासवर्ड रखें।",
   generatedPasswordNotice:
-    "सुरक्षित अस्थायी पासवर्ड अपने-आप बनाया जाएगा और केवल एक बार दिखेगा। इसे सुरक्षित रूप से साझा करें; पहली बार साइन इन करने पर उपयोगकर्ता को इसे बदलना होगा।",
+    "अभिभावक के ईमेल पते पर खाता सेटअप का एक बार उपयोग होने वाला लिंक भेजा जाएगा।",
   temporaryCredentials: "अस्थायी साइन-इन विवरण",
   copyPassword: "पासवर्ड कॉपी करें",
   apiConnection: "एपीआई कनेक्शन",
@@ -240,11 +290,18 @@ const hi = {
   createStudent: "विद्यार्थी रिकॉर्ड बनाएँ",
   studentProfile: "विद्यार्थी विवरण",
   studentStatus: "विद्यार्थी स्थिति",
+  classFilter: "कक्षा",
+  sectionFilter: "सेक्शन",
+  allClasses: "सभी कक्षाएँ",
+  allSections: "सभी सेक्शन",
+  allStatuses: "सभी स्थितियाँ",
+  archived: "अभिलेख में रखा गया",
   details: "विवरण",
   enrollment: "नामांकन",
   enrollStudent: "विद्यार्थी का नामांकन करें",
   createGuardian: "अभिभावक जोड़ें",
   linkAccount: "खाता जोड़ें",
+  editStudentDetails: "विद्यार्थी विवरण संपादित करें",
   updateStudent: "विद्यार्थी विवरण बदलें",
   updateRecord: "रिकॉर्ड बदलें",
   searchStudents: "नाम या विद्यार्थी संख्या से खोजें",
@@ -281,6 +338,7 @@ const hi = {
   confirmCloseEnrollment:
     "क्या यह नामांकन बंद करें? इससे विद्यार्थी का नामांकन इतिहास बदलेगा।",
   completed: "पूरा हुआ",
+  enrolled: "नामांकित",
   withdrawn: "नाम वापस लिया",
   transferred: "स्थानांतरित",
   pagination: "पृष्ठ नेविगेशन",
@@ -301,6 +359,11 @@ const hi = {
   promoted: "आगे बढ़ाया गया",
   alreadyPromoted: "पहले से आगे बढ़ाया गया",
   archiveStudent: "अभिलेख में रखें",
+  deleteStudent: "विद्यार्थी हटाएँ",
+  confirmDeleteStudent:
+    "क्या इस अभिलेखित विद्यार्थी को स्थायी रूप से हटाना है? यह वापस नहीं किया जा सकता। खाते, अभिभावक या नामांकन इतिहास वाले विद्यार्थियों को हटाया नहीं जा सकता।",
+  studentArchived: "विद्यार्थी अभिलेख में रखा गया।",
+  studentDeleted: "विद्यार्थी हटाया गया।",
   reactivateStudent: "फिर सक्रिय करें",
   confirmArchiveStudent:
     "इस विद्यार्थी को अभिलेख में रखें? उसका रिकॉर्ड और नामांकन इतिहास अधिकृत कर्मचारियों को उपलब्ध रहेगा।",
@@ -311,6 +374,17 @@ const hi = {
     "क्या इस विद्यार्थी के लिए अभिभावक की पहुँच समाप्त करें? संबंध का इतिहास सुरक्षित रहेगा।",
   yes: "हाँ",
   no: "नहीं",
+  staffUserCategories: "कर्मचारी और उपयोगकर्ता श्रेणियाँ",
+  staffTab: "कर्मचारी",
+  usersTab: "उपयोगकर्ता",
+  enrollmentSummaryReport: "नामांकन सारांश",
+  enrollmentSummaryDescription:
+    "शैक्षणिक वर्ष के लिए कक्षा और सेक्शन के अनुसार नामांकन संख्या देखें।",
+  downloadReport: "CSV डाउनलोड करें",
+  noAcademicYears: "यह रिपोर्ट देखने के लिए शैक्षणिक वर्ष बनाएँ।",
+  reportTotalStudents: "विद्यार्थी",
+  reportTotals: "कुल",
+  notPlaced: "सेक्शन आवंटित नहीं है",
 } as const;
 
 export default hi;

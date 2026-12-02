@@ -254,3 +254,14 @@ The first M2 API slice is implemented under `apps/api/src/academic` and is clien
 | `/api/v1/students/promotions`                                                                             | Promote up to 100 students into a later year with per-student results | `student:write` plus owner/principal/admin role; source year must be closed and source enrollment completed. Each student's target enrollment and placement are transactional and retry-safe. |
 
 The remaining M2 completion work is automated positive/negative authorization and database-constraint integration checks, an independent migration review, and deciding/implementing the minimum M2 reports. Admissions conversion belongs to M1. Apply both M2 migrations before using the lifecycle endpoints. The new guardian-history migration cannot be rolled back after a relationship is ended; use a forward migration after that point.
+
+## 12. M2 delivery status update — 2026-12-02 11:56 IST
+
+This dated update records current implementation progress; it does not replace or remove the preceding design and status notes.
+
+- Added automated student-record scope checks for teacher assignments, active guardian links, student self-access, denied unrelated roles, and broad administrator access.
+- Added PostgreSQL integration checks for valid records and rejection of invalid academic-year ranges, multiple active years, duplicate same-year enrollment, cross-year placements, and overlapping placement history. The report query is also exercised against PostgreSQL.
+- Added `GET /api/v1/academic/reports/enrollment-summary?academicYearId=...` and an Academic Reports page with class/section counts and CSV export. The report is restricted to owner, principal, and admin roles; the CSV export escapes formula-like cell values. The API reference Markdown and PDF now include this endpoint.
+- Applied all repository migrations to a newly created, isolated local PostgreSQL database and ran the focused M2 checks: 13 tests passed. API and web TypeScript checks and the i18n build passed.
+- An independent second-developer review of the M2 migrations is still required before calling M2 fully production-ready. The database checks performed here are not a substitute for that independent review.
+- Hariom remains the M2 owner as listed in `ROADMAP_AND_TEAM_PLAN.md`; this update does not change team ownership.

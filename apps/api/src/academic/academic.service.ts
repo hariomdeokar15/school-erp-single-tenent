@@ -94,68 +94,335 @@ export class AcademicService {
     private readonly audit: AuditService,
   ) {}
 
-  async deleteRecord(kind: "year" | "term" | "class-level" | "section" | "subject" | "class-subject" | "section-subject" | "teacher-assignment" | "class-teacher-assignment", id: string, actor: AuthenticatedUser, context: AuditRequestContext): Promise<{ deleted: true }> {
-    const metadata: Record<typeof kind, { repository: Repository<{ id: string }>; entity: string; action: string }> = {
-      year: { repository: this.years, entity: "academic_year", action: "academic.year.deleted" },
-      term: { repository: this.terms, entity: "term", action: "academic.term.deleted" },
-      "class-level": { repository: this.classLevels, entity: "class_level", action: "academic.class_level.deleted" },
-      section: { repository: this.sections, entity: "section", action: "academic.section.deleted" },
-      subject: { repository: this.subjects, entity: "subject", action: "academic.subject.deleted" },
-      "class-subject": { repository: this.classSubjects, entity: "class_subject", action: "academic.class_subject.deleted" },
-      "section-subject": { repository: this.sectionSubjects, entity: "section_subject", action: "academic.section_subject.deleted" },
-      "teacher-assignment": { repository: this.teacherAssignments, entity: "teacher_assignment", action: "academic.teacher_assignment.deleted" },
-      "class-teacher-assignment": { repository: this.classTeacherAssignments, entity: "class_teacher_assignment", action: "academic.class_teacher_assignment.deleted" },
+  async enrollmentSummary(
+    academicYearId: string,
+    actor: AuthenticatedUser,
+  ): Promise<{
+    academicYear: Pick<AcademicYear, "id" | "name" | "startsOn" | "endsOn">;
+    totals: Record<string, number>;
+    sections: Array<Record<string, string | number | null>>;
+  }> {
+    const reportingRoles = new Set<UserRole>([
+      UserRole.OWNER,
+      UserRole.PRINCIPAL,
+      UserRole.ADMIN,
+    ]);
+    if (!actor.roles.some((role) => reportingRoles.has(role))) {
+      throw new ForbiddenException("You cannot access academic reports.");
+    }
+
+    const academicYear = await this.years.findOneBy({ id: academicYearId });
+    if (!academicYear)
+      throw new NotFoundException("Academic year was not found.");
+
+    const rows = await this.enrollments
+      .createQueryBuilder("enrollment")
+      .innerJoin("enrollment.student", "student")
+      .leftJoin(
+        "enrollment.placements",
+        "placement",
+        `NOT EXISTS (
+          SELECT 1 FROM "enrollment_placements" later_placement
+          WHERE later_placement."enrollmentId" = enrollment."id"
+            AND later_placement."startsOn" > placement."startsOn"
+        )`,
+      )
+      .leftJoin("placement.section", "section")
+      .leftJoin("section.classLevel", "classLevel")
+      .select("classLevel.name", "className")
+      .addSelect("section.name", "sectionName")
+      .addSelect("COUNT(DISTINCT student.id)", "totalCount")
+      .addSelect(
+        "COUNT(DISTINCT student.id) FILTER (WHERE enrollment.status = 'ENROLLED')",
+        "enrolledCount",
+      )
+      .addSelect(
+        "COUNT(DISTINCT student.id) FILTER (WHERE enrollment.status = 'COMPLETED')",
+        "completedCount",
+      )
+      .addSelect(
+        "COUNT(DISTINCT student.id) FILTER (WHERE enrollment.status = 'WITHDRAWN')",
+        "withdrawnCount",
+      )
+      .addSelect(
+        "COUNT(DISTINCT student.id) FILTER (WHERE enrollment.status = 'TRANSFERRED')",
+        "transferredCount",
+      )
+      .addSelect(
+        "COUNT(DISTINCT student.id) FILTER (WHERE student.status = 'ARCHIVED')",
+        "archivedCount",
+      )
+      .where("enrollment.academicYearId = :academicYearId", {
+        academicYearId,
+      })
+      .groupBy("classLevel.sortOrder")
+      .addGroupBy("classLevel.name")
+      .addGroupBy("section.code")
+      .addGroupBy("section.name")
+      .orderBy("classLevel.sortOrder", "ASC", "NULLS LAST")
+      .addOrderBy("classLevel.name", "ASC", "NULLS LAST")
+      .addOrderBy("section.code", "ASC", "NULLS LAST")
+      .getRawMany<{
+        className: string | null;
+        sectionName: string | null;
+        totalCount: string;
+        enrolledCount: string;
+        completedCount: string;
+        withdrawnCount: string;
+        transferredCount: string;
+        archivedCount: string;
+      }>();
+
+    const sections = rows.map((row) => ({
+      className: row.className,
+      sectionName: row.sectionName,
+      totalCount: Number(row.totalCount),
+      enrolledCount: Number(row.enrolledCount),
+      completedCount: Number(row.completedCount),
+      withdrawnCount: Number(row.withdrawnCount),
+      transferredCount: Number(row.transferredCount),
+      archivedCount: Number(row.archivedCount),
+    }));
+    const totals = sections.reduce(
+      (result, row) => {
+        for (const key of Object.keys(result) as Array<keyof typeof result>) {
+          result[key] += row[key];
+        }
+        return result;
+      },
+      {
+        totalCount: 0,
+        enrolledCount: 0,
+        completedCount: 0,
+        withdrawnCount: 0,
+        transferredCount: 0,
+        archivedCount: 0,
+      },
+    );
+
+    return {
+      academicYear: {
+        id: academicYear.id,
+        name: academicYear.name,
+        startsOn: academicYear.startsOn,
+        endsOn: academicYear.endsOn,
+      },
+      totals,
+      sections,
+    };
+  }
+
+  async deleteRecord(
+    kind:
+      | "year"
+      | "term"
+      | "class-level"
+      | "section"
+      | "subject"
+      | "class-subject"
+      | "section-subject"
+      | "teacher-assignment"
+      | "class-teacher-assignment",
+    id: string,
+    actor: AuthenticatedUser,
+    context: AuditRequestContext,
+  ): Promise<{ deleted: true }> {
+    const metadata: Record<
+      typeof kind,
+      { repository: Repository<{ id: string }>; entity: string; action: string }
+    > = {
+      year: {
+        repository: this.years,
+        entity: "academic_year",
+        action: "academic.year.deleted",
+      },
+      term: {
+        repository: this.terms,
+        entity: "term",
+        action: "academic.term.deleted",
+      },
+      "class-level": {
+        repository: this.classLevels,
+        entity: "class_level",
+        action: "academic.class_level.deleted",
+      },
+      section: {
+        repository: this.sections,
+        entity: "section",
+        action: "academic.section.deleted",
+      },
+      subject: {
+        repository: this.subjects,
+        entity: "subject",
+        action: "academic.subject.deleted",
+      },
+      "class-subject": {
+        repository: this.classSubjects,
+        entity: "class_subject",
+        action: "academic.class_subject.deleted",
+      },
+      "section-subject": {
+        repository: this.sectionSubjects,
+        entity: "section_subject",
+        action: "academic.section_subject.deleted",
+      },
+      "teacher-assignment": {
+        repository: this.teacherAssignments,
+        entity: "teacher_assignment",
+        action: "academic.teacher_assignment.deleted",
+      },
+      "class-teacher-assignment": {
+        repository: this.classTeacherAssignments,
+        entity: "class_teacher_assignment",
+        action: "academic.class_teacher_assignment.deleted",
+      },
     };
     const { repository, entity, action } = metadata[kind];
     const record = await repository.findOneBy({ id } as never);
     if (!record) throw new NotFoundException("Academic record was not found.");
-    if (kind === "year" && (record as AcademicYear).status === AcademicYearStatus.ACTIVE) {
-      throw new ConflictException("Close the active academic year before deleting it.");
+    if (
+      kind === "year" &&
+      (record as AcademicYear).status === AcademicYearStatus.ACTIVE
+    ) {
+      throw new ConflictException(
+        "Close the active academic year before deleting it.",
+      );
     }
     const refs: string[] = [];
-    const label = (value: { code?: string; name?: string; id?: string }) => value.code || value.name || value.id || id;
+    const label = (value: { code?: string; name?: string; id?: string }) =>
+      value.code || value.name || value.id || id;
     if (kind === "year") {
       const [terms, sections, curricula, enrollments] = await Promise.all([
         this.terms.find({ where: { academicYearId: id } }),
         this.sections.find({ where: { academicYearId: id } }),
-        this.classSubjects.find({ where: { academicYearId: id }, relations: { classLevel: true, subject: true } }),
-        this.enrollments.find({ where: { academicYearId: id }, relations: { student: true } }),
+        this.classSubjects.find({
+          where: { academicYearId: id },
+          relations: { classLevel: true, subject: true },
+        }),
+        this.enrollments.find({
+          where: { academicYearId: id },
+          relations: { student: true },
+        }),
       ]);
-      refs.push(...terms.map((item) => `term "${label(item)}"`), ...sections.map((item) => `section "${label(item)}"`), ...curricula.map((item) => `curriculum entry "${item.classLevel.name} / ${item.subject.name}"`), ...enrollments.map((item) => `student enrollment "${item.student.firstName} ${item.student.lastName}"`));
+      refs.push(
+        ...terms.map((item) => `term "${label(item)}"`),
+        ...sections.map((item) => `section "${label(item)}"`),
+        ...curricula.map(
+          (item) =>
+            `curriculum entry "${item.classLevel.name} / ${item.subject.name}"`,
+        ),
+        ...enrollments.map(
+          (item) =>
+            `student enrollment "${item.student.firstName} ${item.student.lastName}"`,
+        ),
+      );
     } else if (kind === "term") {
       // Terms have no academic records that reference them.
     } else if (kind === "class-level") {
       const [sections, curricula] = await Promise.all([
         this.sections.find({ where: { classLevelId: id } }),
-        this.classSubjects.find({ where: { classLevelId: id }, relations: { academicYear: true, subject: true } }),
+        this.classSubjects.find({
+          where: { classLevelId: id },
+          relations: { academicYear: true, subject: true },
+        }),
       ]);
-      refs.push(...sections.map((item) => `section "${label(item)}"`), ...curricula.map((item) => `curriculum entry "${item.academicYear.name} / ${item.subject.name}"`));
+      refs.push(
+        ...sections.map((item) => `section "${label(item)}"`),
+        ...curricula.map(
+          (item) =>
+            `curriculum entry "${item.academicYear.name} / ${item.subject.name}"`,
+        ),
+      );
     } else if (kind === "section") {
       const [offerings, classTeachers, placements] = await Promise.all([
-        this.sectionSubjects.find({ where: { sectionId: id }, relations: { classSubject: { subject: true } } }),
-        this.classTeacherAssignments.find({ where: { sectionId: id }, relations: { teacher: true } }),
-        this.enrollmentPlacements.find({ where: { sectionId: id }, relations: { enrollment: { student: true } } }),
+        this.sectionSubjects.find({
+          where: { sectionId: id },
+          relations: { classSubject: { subject: true } },
+        }),
+        this.classTeacherAssignments.find({
+          where: { sectionId: id },
+          relations: { teacher: true },
+        }),
+        this.enrollmentPlacements.find({
+          where: { sectionId: id },
+          relations: { enrollment: { student: true } },
+        }),
       ]);
-      refs.push(...offerings.map((item) => `section subject "${item.classSubject.subject.name}"`), ...classTeachers.map((item) => `class teacher assignment "${item.teacher.displayName || item.teacher.email}"`), ...placements.map((item) => `student placement "${item.enrollment.student.firstName} ${item.enrollment.student.lastName}"`));
+      refs.push(
+        ...offerings.map(
+          (item) => `section subject "${item.classSubject.subject.name}"`,
+        ),
+        ...classTeachers.map(
+          (item) =>
+            `class teacher assignment "${item.teacher.displayName || item.teacher.email}"`,
+        ),
+        ...placements.map(
+          (item) =>
+            `student placement "${item.enrollment.student.firstName} ${item.enrollment.student.lastName}"`,
+        ),
+      );
     } else if (kind === "subject") {
-      const curricula = await this.classSubjects.find({ where: { subjectId: id }, relations: { academicYear: true, classLevel: true } });
-      refs.push(...curricula.map((item) => `curriculum entry "${item.academicYear.name} / ${item.classLevel.name}"`));
+      const curricula = await this.classSubjects.find({
+        where: { subjectId: id },
+        relations: { academicYear: true, classLevel: true },
+      });
+      refs.push(
+        ...curricula.map(
+          (item) =>
+            `curriculum entry "${item.academicYear.name} / ${item.classLevel.name}"`,
+        ),
+      );
     } else if (kind === "class-subject") {
-      const offerings = await this.sectionSubjects.find({ where: { classSubjectId: id }, relations: { section: true, classSubject: { subject: true } } });
-      refs.push(...offerings.map((item) => `section subject "${item.classSubject.subject.name}" in section "${item.section.name}"`));
+      const offerings = await this.sectionSubjects.find({
+        where: { classSubjectId: id },
+        relations: { section: true, classSubject: { subject: true } },
+      });
+      refs.push(
+        ...offerings.map(
+          (item) =>
+            `section subject "${item.classSubject.subject.name}" in section "${item.section.name}"`,
+        ),
+      );
     } else if (kind === "section-subject") {
-      const assignments = await this.teacherAssignments.find({ where: { sectionSubjectId: id }, relations: { teacher: true, sectionSubject: { classSubject: { subject: true }, section: true } } });
-      refs.push(...assignments.map((item) => `teacher assignment "${item.teacher.displayName || item.teacher.email}" for ${item.sectionSubject.classSubject.subject.name} in ${item.sectionSubject.section.name}`));
+      const assignments = await this.teacherAssignments.find({
+        where: { sectionSubjectId: id },
+        relations: {
+          teacher: true,
+          sectionSubject: { classSubject: { subject: true }, section: true },
+        },
+      });
+      refs.push(
+        ...assignments.map(
+          (item) =>
+            `teacher assignment "${item.teacher.displayName || item.teacher.email}" for ${item.sectionSubject.classSubject.subject.name} in ${item.sectionSubject.section.name}`,
+        ),
+      );
     }
     if (refs.length) {
-      const targetType: Record<typeof kind, string> = { year: "academic year", term: "term", "class-level": "class level", section: "section", subject: "subject", "class-subject": "curriculum entry", "section-subject": "section subject", "teacher-assignment": "teacher assignment", "class-teacher-assignment": "class teacher assignment" };
-      throw new ConflictException(`Cannot delete ${targetType[kind]} "${label(record)}". It is referenced by: ${refs.slice(0, 8).join("; ")}${refs.length > 8 ? `; and ${refs.length - 8} more record(s)` : ""}. Delete those records first.`);
+      const targetType: Record<typeof kind, string> = {
+        year: "academic year",
+        term: "term",
+        "class-level": "class level",
+        section: "section",
+        subject: "subject",
+        "class-subject": "curriculum entry",
+        "section-subject": "section subject",
+        "teacher-assignment": "teacher assignment",
+        "class-teacher-assignment": "class teacher assignment",
+      };
+      throw new ConflictException(
+        `Cannot delete ${targetType[kind]} "${label(record)}". It is referenced by: ${refs.slice(0, 8).join("; ")}${refs.length > 8 ? `; and ${refs.length - 8} more record(s)` : ""}. Delete those records first.`,
+      );
     }
     try {
       await repository.remove(record);
     } catch (error) {
-      const code = (error as { driverError?: { code?: string } })?.driverError?.code;
-      if (code === "23503") throw new ConflictException("This record is still in use. Remove its dependent records first.");
+      const code = (error as { driverError?: { code?: string } })?.driverError
+        ?.code;
+      if (code === "23503")
+        throw new ConflictException(
+          "This record is still in use. Remove its dependent records first.",
+        );
       throw error;
     }
     await this.record(actor, context, action, entity, id);
@@ -181,7 +448,11 @@ export class AcademicService {
     this.assertDateRange(input.startsOn, input.endsOn);
     const entity = this.years.create({
       ...input,
-      code: await this.generateCode("AY", input.startsOn.slice(0, 4), this.years),
+      code: await this.generateCode(
+        "AY",
+        input.startsOn.slice(0, 4),
+        this.years,
+      ),
       name: this.requiredText(input.name, "Academic year name"),
       status: AcademicYearStatus.PLANNED,
     });
@@ -305,7 +576,11 @@ export class AcademicService {
       this.terms,
       this.terms.create({
         ...input,
-        code: await this.generateCode("TERM", year.startsOn.slice(0, 4), this.terms),
+        code: await this.generateCode(
+          "TERM",
+          year.startsOn.slice(0, 4),
+          this.terms,
+        ),
         name: this.requiredText(input.name, "Term name"),
       }),
     );
@@ -359,7 +634,13 @@ export class AcademicService {
     return saved;
   }
 
-  async listClassLevels(query: PageQueryDto): Promise<PageResult<ClassLevel & { academicYearScope: string[]; termScope: string[] }>> {
+  async listClassLevels(
+    query: PageQueryDto,
+  ): Promise<
+    PageResult<
+      ClassLevel & { academicYearScope: string[]; termScope: string[] }
+    >
+  > {
     const [items, total] = await this.classLevels.findAndCount({
       order: { sortOrder: "ASC", code: "ASC" },
       skip: (query.page - 1) * query.pageSize,
@@ -367,18 +648,36 @@ export class AcademicService {
     });
     const classLevelIds = items.map((item) => item.id);
     const sections = classLevelIds.length
-      ? await this.sections.find({ where: { classLevelId: In(classLevelIds) }, relations: { academicYear: true } })
+      ? await this.sections.find({
+          where: { classLevelId: In(classLevelIds) },
+          relations: { academicYear: true },
+        })
       : [];
-    const years = new Map(sections.map((section) => [section.academicYearId, section.academicYear]));
+    const years = new Map(
+      sections.map((section) => [section.academicYearId, section.academicYear]),
+    );
     const terms = years.size
-      ? await this.terms.find({ where: { academicYearId: In([...years.keys()]) }, order: { sequence: "ASC" } })
+      ? await this.terms.find({
+          where: { academicYearId: In([...years.keys()]) },
+          order: { sequence: "ASC" },
+        })
       : [];
     const enriched = items.map((item) => {
-      const yearIds = new Set(sections.filter((section) => section.classLevelId === item.id).map((section) => section.academicYearId));
+      const yearIds = new Set(
+        sections
+          .filter((section) => section.classLevelId === item.id)
+          .map((section) => section.academicYearId),
+      );
       return {
         ...item,
-        academicYearScope: [...yearIds].map((id) => years.get(id)?.name ?? "").filter(Boolean),
-        termScope: terms.filter((term) => yearIds.has(term.academicYearId)).map((term) => `${years.get(term.academicYearId)?.name}: ${term.name}`),
+        academicYearScope: [...yearIds]
+          .map((id) => years.get(id)?.name ?? "")
+          .filter(Boolean),
+        termScope: terms
+          .filter((term) => yearIds.has(term.academicYearId))
+          .map(
+            (term) => `${years.get(term.academicYearId)?.name}: ${term.name}`,
+          ),
       };
     });
     return this.page(enriched, query, total);
@@ -393,7 +692,11 @@ export class AcademicService {
       this.classLevels,
       this.classLevels.create({
         ...input,
-        code: await this.generateCode("CLASS", String(new Date().getUTCFullYear()), this.classLevels),
+        code: await this.generateCode(
+          "CLASS",
+          String(new Date().getUTCFullYear()),
+          this.classLevels,
+        ),
         name: this.requiredText(input.name, "Class level name"),
         isActive: input.isActive ?? true,
       }),
@@ -440,26 +743,54 @@ export class AcademicService {
   }
 
   async listSections(query: SectionQueryDto): Promise<PageResult<Section>> {
-    const filtered = this.sections.createQueryBuilder("section")
+    const filtered = this.sections
+      .createQueryBuilder("section")
       .leftJoinAndSelect("section.classLevel", "classLevel")
       .leftJoinAndSelect("section.academicYear", "academicYear")
       .where("1=1");
-    if (query.academicYearId) filtered.andWhere("section.academicYearId = :academicYearId", { academicYearId: query.academicYearId });
-    if (query.classLevelId) filtered.andWhere("section.classLevelId = :classLevelId", { classLevelId: query.classLevelId });
-    const [items, total] = await filtered.clone()
-      .orderBy(query.sortBy === "capacity" ? "section.capacity" : query.sortBy === "class" ? "classLevel.sortOrder" : "section.academicYearId", query.sortBy ? query.sortDirection ?? "ASC" : "DESC", query.sortBy === "capacity" ? "NULLS LAST" : undefined)
+    if (query.academicYearId)
+      filtered.andWhere("section.academicYearId = :academicYearId", {
+        academicYearId: query.academicYearId,
+      });
+    if (query.classLevelId)
+      filtered.andWhere("section.classLevelId = :classLevelId", {
+        classLevelId: query.classLevelId,
+      });
+    const [items, total] = await filtered
+      .clone()
+      .orderBy(
+        query.sortBy === "capacity"
+          ? "section.capacity"
+          : query.sortBy === "class"
+            ? "classLevel.sortOrder"
+            : "section.academicYearId",
+        query.sortBy ? (query.sortDirection ?? "ASC") : "DESC",
+        query.sortBy === "capacity" ? "NULLS LAST" : undefined,
+      )
       .addOrderBy("classLevel.sortOrder", "ASC")
       .addOrderBy("section.code", "ASC")
       .skip((query.page - 1) * query.pageSize)
       .take(query.pageSize)
       .getManyAndCount();
-    const aggregateQuery = this.sections.createQueryBuilder("section")
+    const aggregateQuery = this.sections
+      .createQueryBuilder("section")
       .select("COALESCE(SUM(section.capacity), 0)", "totalCapacity")
       .where("1=1");
-    if (query.academicYearId) aggregateQuery.andWhere("section.academicYearId = :academicYearId", { academicYearId: query.academicYearId });
-    if (query.classLevelId) aggregateQuery.andWhere("section.classLevelId = :classLevelId", { classLevelId: query.classLevelId });
-    const aggregate = await aggregateQuery.getRawOne<{ totalCapacity: string }>();
-    return { ...this.page(items, query, total), totalCapacity: Number(aggregate?.totalCapacity ?? 0) };
+    if (query.academicYearId)
+      aggregateQuery.andWhere("section.academicYearId = :academicYearId", {
+        academicYearId: query.academicYearId,
+      });
+    if (query.classLevelId)
+      aggregateQuery.andWhere("section.classLevelId = :classLevelId", {
+        classLevelId: query.classLevelId,
+      });
+    const aggregate = await aggregateQuery.getRawOne<{
+      totalCapacity: string;
+    }>();
+    return {
+      ...this.page(items, query, total),
+      totalCapacity: Number(aggregate?.totalCapacity ?? 0),
+    };
   }
 
   async createSection(
@@ -484,7 +815,11 @@ export class AcademicService {
       this.sections,
       this.sections.create({
         ...input,
-        code: await this.generateCode("SEC", year.startsOn.slice(0, 4), this.sections),
+        code: await this.generateCode(
+          "SEC",
+          year.startsOn.slice(0, 4),
+          this.sections,
+        ),
         name: this.requiredText(input.name, "Section name"),
         capacity: input.capacity ?? null,
         isActive: true,
@@ -565,7 +900,11 @@ export class AcademicService {
       this.subjects,
       this.subjects.create({
         ...input,
-        code: await this.generateCode("SUB", String(new Date().getUTCFullYear()), this.subjects),
+        code: await this.generateCode(
+          "SUB",
+          String(new Date().getUTCFullYear()),
+          this.subjects,
+        ),
         name: this.requiredText(input.name, "Subject name"),
         isActive: input.isActive ?? true,
       }),
@@ -654,7 +993,11 @@ export class AcademicService {
     const saved = await this.saveUnique(
       this.classSubjects,
       this.classSubjects.create({
-        code: await this.generateCode("CURR", year.startsOn.slice(0, 4), this.classSubjects),
+        code: await this.generateCode(
+          "CURR",
+          year.startsOn.slice(0, 4),
+          this.classSubjects,
+        ),
         academicYearId,
         classLevelId,
         subjectId: input.subjectId,
@@ -713,7 +1056,11 @@ export class AcademicService {
     const saved = await this.saveUnique(
       this.sectionSubjects,
       this.sectionSubjects.create({
-        code: await this.generateCode("SCURR", year.startsOn.slice(0, 4), this.sectionSubjects),
+        code: await this.generateCode(
+          "SCURR",
+          year.startsOn.slice(0, 4),
+          this.sectionSubjects,
+        ),
         sectionId,
         classSubjectId: curriculum.id,
         academicYearId: section.academicYearId,
@@ -797,7 +1144,11 @@ export class AcademicService {
     const saved = await this.saveUnique(
       this.teacherAssignments,
       this.teacherAssignments.create({
-        code: await this.generateCode("TASG", year.startsOn.slice(0, 4), this.teacherAssignments),
+        code: await this.generateCode(
+          "TASG",
+          year.startsOn.slice(0, 4),
+          this.teacherAssignments,
+        ),
         sectionSubjectId: input.sectionSubjectId,
         teacherUserId: input.teacherUserId,
         startsOn: input.startsOn,
@@ -909,7 +1260,11 @@ export class AcademicService {
     const saved = await this.saveUnique(
       this.classTeacherAssignments,
       this.classTeacherAssignments.create({
-        code: await this.generateCode("CTASG", year.startsOn.slice(0, 4), this.classTeacherAssignments),
+        code: await this.generateCode(
+          "CTASG",
+          year.startsOn.slice(0, 4),
+          this.classTeacherAssignments,
+        ),
         sectionId: input.sectionId,
         teacherUserId: input.teacherUserId,
         startsOn: input.startsOn,

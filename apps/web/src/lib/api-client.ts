@@ -99,16 +99,23 @@ async function rawFetch<T>(
   token?: string,
 ): Promise<T> {
   const url = `${env.apiBaseUrl}${path.startsWith("/") ? path : `/${path}`}`;
+  const headers = new Headers(options?.headers);
+  const isMultipartBody =
+    typeof FormData !== "undefined" && options?.body instanceof FormData;
+  if (!headers.has("Content-Type") && !isMultipartBody) {
+    headers.set("Content-Type", "application/json");
+  }
+  if (
+    typeof document !== "undefined" &&
+    document.documentElement.lang &&
+    !headers.has("Accept-Language")
+  ) {
+    headers.set("Accept-Language", document.documentElement.lang.slice(0, 2));
+  }
+  if (token) headers.set("Authorization", `Bearer ${token}`);
   const res = await fetch(url, {
     ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(typeof document !== "undefined" && document.documentElement.lang
-        ? { "Accept-Language": document.documentElement.lang.slice(0, 2) }
-        : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options?.headers,
-    },
+    headers,
   });
   if (!res.ok) {
     const responseBody = (await res.json().catch(() => undefined)) as

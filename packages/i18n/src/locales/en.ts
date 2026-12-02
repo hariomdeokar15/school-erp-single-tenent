@@ -49,7 +49,8 @@ const en = {
   backToDashboard: "Back to dashboard",
   emailVerifySubject: "Verify your SchoolERP email",
   emailFamilySetupSubject: "Set up your SchoolERP family account",
-  emailFamilySetupBody: "Use this secure link to set a password for your shared family account: {{link}}\n\nThis link expires in 24 hours and can only be used once. If you did not request this, ignore this email.",
+  emailFamilySetupBody:
+    "Use this secure link to set a password for your shared family account: {{link}}\n\nThis link expires in 24 hours and can only be used once. If you did not request this, ignore this email.",
   emailResetSubject: "Reset your SchoolERP password",
   emailResetCompleteSubject: "Your SchoolERP password was changed",
   emailVerifyBody:
@@ -100,6 +101,55 @@ const en = {
   quickActions: "Quick actions",
   createAcademicYear: "Create academic year",
   addStudent: "Add student",
+  importStudents: "Import students",
+  downloadStudentTemplate: "Download CSV template",
+  studentCsvFile: "Student spreadsheet (CSV)",
+  uploadStudents: "Import students",
+  importingStudents: "Importing...",
+  studentImportHelp:
+    "Fill the template in Excel and save it as UTF-8 CSV. Import up to 100 students at a time. Student number, first name, and last name are required. Date fields use YYYY-MM-DD. To enroll a student, fill all four academic columns with the year, class, and section codes shown in Academic setup. To add a guardian, fill the guardian name, email, and relationship columns. Only include guardians whose authority and required consent have been verified by the school. New family accounts receive a one-time setup email.",
+  studentImportFinished:
+    "Import complete: {{created}} created, {{failed}} skipped.",
+  studentImportDetails:
+    "Enrolled: {{enrolled}} · Guardians linked: {{guardians}} · Setup emails queued: {{setupEmails}}",
+  studentImportGuardianVerification:
+    "I confirm the school has verified the legal guardian and required consent for any guardian included in this file.",
+  studentImportRowError: "Row {{row}}: {{message}}",
+  studentImportFailed:
+    "Could not import this spreadsheet. Check the file and try again.",
+  studentImportInvalidStudentNumber: "Student number format is invalid.",
+  studentImportNameInvalid:
+    "First name and last name are required (up to 120 characters).",
+  studentImportDateInvalid:
+    "Date of birth must be a past real date in YYYY-MM-DD format.",
+  studentImportPlacementIncomplete:
+    "Fill the academic year, class, section, and enrollment date together.",
+  studentImportCodeTooLong:
+    "Academic year, class, or section code is too long.",
+  studentImportEnrollmentDateInvalid:
+    "Enrollment date must be a real date in YYYY-MM-DD format.",
+  studentImportEnrollmentDateOutsideYear:
+    "Enrollment date must fall within the selected academic year.",
+  studentImportGuardianIncomplete:
+    "Fill guardian first name, last name, email, and relationship together.",
+  studentImportGuardianFieldsInvalid:
+    "Guardian names or relationship exceed the allowed length.",
+  studentImportGuardianEmailInvalid: "Guardian email format is invalid.",
+  studentImportGuardianPhoneInvalid: "Guardian phone format is invalid.",
+  studentImportDuplicateStudent:
+    "Student number already exists or is repeated in this file.",
+  studentImportAcademicCodeNotFound:
+    "Academic year or class code was not found or is inactive.",
+  studentImportSectionUnavailable:
+    "Section code is not active for the selected academic year and class.",
+  studentImportGuardianAccountConflict:
+    "Guardian email belongs to an account that cannot be used for the family portal.",
+  studentImportGuardianVerificationRequired:
+    "Confirm guardian verification and required consent before importing guardian details.",
+  studentImportRowConflict:
+    "This row conflicts with an existing student, account, or enrollment.",
+  studentImportRowFailed:
+    "This row could not be imported. Check the school records and try again.",
   addStaffUser: "Add staff or user",
   academicYears: "Academic years",
   studentsInScope: "Students in your access scope",
@@ -154,19 +204,22 @@ const en = {
   dateOfBirth: "Date of birth",
   enrollmentDate: "Enrollment date",
   currentPlacement: "Current placement",
+  sectionAssignmentUnavailable: "Section information unavailable",
   enrollmentHistory: "Enrollment history",
   guardians: "Guardians",
   relationship: "Relationship",
   familyPortalLogin: "Family portal login",
   setupFamilyAccount: "Set up your family account",
-  setupFamilyAccountHelp: "Choose a password for the shared family account. The link can only be used once and expires after 24 hours.",
-  familySetupEmailSent: "A secure account setup link has been sent to the guardian email address.",
+  setupFamilyAccountHelp:
+    "Choose a password for the shared family account. The link can only be used once and expires after 24 hours.",
+  familySetupEmailSent:
+    "A secure account setup link has been queued for the guardian email address.",
   createFamilyPortalLogin: "Create or link a parent/guardian login",
   familyPortalAccount: "Parent/guardian account",
   createNewFamilyLogin: "Create a new family login",
   useExistingFamilyLogin: "Link an existing family login",
   familyPortalLoginHelp:
-    "Use this parent/guardian account for the Parent dashboard and linked children. A temporary password is generated and shown once; change it at first sign-in.",
+    "Use this parent/guardian account for the Parent dashboard and linked children. The guardian receives a one-time link to set a password.",
   guardianFirstName: "Parent/guardian first name",
   guardianLastName: "Parent/guardian last name",
   primaryContact: "Primary contact",
@@ -180,7 +233,7 @@ const en = {
   accountCreated: "Account created. Copy the temporary sign-in details now.",
   passwordMinimum: "Use at least 8 characters.",
   generatedPasswordNotice:
-    "A secure temporary password is generated automatically and shown once. Share it securely; the user must change it at first sign-in.",
+    "A one-time account setup link will be sent to the guardian email address.",
   temporaryCredentials: "Temporary sign-in credentials",
   copyPassword: "Copy password",
   apiConnection: "API connection",
@@ -206,7 +259,8 @@ const en = {
     "Manage school years, classes, subjects, and teaching assignments.",
   guidedSetup: "Guided setup",
   setupChecklistTitle: "Get your academic year ready",
-  setupChecklistDescription: "Follow these steps to build the structure your school needs. You can revisit any step later.",
+  setupChecklistDescription:
+    "Follow these steps to build the structure your school needs. You can revisit any step later.",
   stepsStarted: "steps started",
   setupItemsCreated: "{{count}} record(s) created",
   setupNotStarted: "Not started yet",
@@ -216,7 +270,8 @@ const en = {
   hideManagementTabs: "Hide management tabs",
   delete: "Delete",
   confirmDeleteRecord: "Delete this record? This cannot be undone.",
-  deleteFailed: "Delete failed. This record may still be in use; remove dependent records first.",
+  deleteFailed:
+    "Delete failed. This record may still be in use; remove dependent records first.",
   academicYearDescription:
     "Create and manage the school's academic year lifecycle.",
   classLevelsDescription: "Set up grade or class levels used by the school.",
@@ -255,11 +310,18 @@ const en = {
   createStudent: "Create student record",
   studentProfile: "Student profile",
   studentStatus: "Student status",
+  classFilter: "Class",
+  sectionFilter: "Section",
+  allClasses: "All classes",
+  allSections: "All sections",
+  allStatuses: "All statuses",
+  archived: "Archived",
   details: "Details",
   enrollment: "Enrollment",
   enrollStudent: "Enroll student",
   createGuardian: "Add guardian",
   linkAccount: "Link account",
+  editStudentDetails: "Edit student details",
   updateStudent: "Update student details",
   updateRecord: "Update record",
   searchStudents: "Search by name or student number",
@@ -282,6 +344,11 @@ const en = {
   promoted: "Promoted",
   alreadyPromoted: "Already promoted",
   archiveStudent: "Archive",
+  deleteStudent: "Delete student",
+  confirmDeleteStudent:
+    "Permanently delete this archived student? This cannot be undone. Students with account, guardian, or enrollment history cannot be deleted.",
+  studentArchived: "Student archived.",
+  studentDeleted: "Student deleted.",
   reactivateStudent: "Reactivate",
   confirmArchiveStudent:
     "Archive this student? Their records and enrollment history will remain available to authorized staff.",
@@ -323,9 +390,21 @@ const en = {
   confirmCloseEnrollment:
     "Close this enrollment? This action updates the student's enrollment history.",
   completed: "Completed",
+  enrolled: "Enrolled",
   withdrawn: "Withdrawn",
   transferred: "Transferred",
   pagination: "Pagination",
+  staffUserCategories: "Staff and user categories",
+  staffTab: "Staff",
+  usersTab: "Users",
+  enrollmentSummaryReport: "Enrollment summary",
+  enrollmentSummaryDescription:
+    "Review enrollment counts by class and section for an academic year.",
+  downloadReport: "Download CSV",
+  noAcademicYears: "Create an academic year to view this report.",
+  reportTotalStudents: "Students",
+  reportTotals: "Totals",
+  notPlaced: "Not assigned to a section",
 } as const;
 
 export default en;

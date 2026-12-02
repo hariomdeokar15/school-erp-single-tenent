@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+﻿import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   useMutation,
   useQueries,
@@ -11,6 +11,7 @@ import { Permission } from "@schoolerp/contracts";
 import { fetchApi } from "../../lib/api-client";
 import { useToast } from "../shared/ToastProvider";
 import { useAuth } from "../auth/AuthContext";
+import { Archive, Trash2 } from "lucide-react";
 
 type Student = {
   id: string;
@@ -23,9 +24,41 @@ type Student = {
 export function StudentProfilePage() {
   const { t } = useTranslation();
   const { id } = useParams();
+  const navigate = useNavigate();
   const { user } = useAuth();
+  const [editingStudent, setEditingStudent] = useState(false);
   const canWrite =
     user?.permissions.includes(Permission.STUDENT_WRITE) ?? false;
+  const queryClient = useQueryClient();
+  const notify = useToast();
+  const archiveStudent = useMutation({
+    mutationFn: () =>
+      fetchApi(`/api/v1/students/${encodeURIComponent(id ?? "")}/archive`, {
+        method: "POST",
+      }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["student", id] }),
+        queryClient.invalidateQueries({ queryKey: ["students"] }),
+      ]);
+      notify(t("studentArchived"), "success");
+    },
+    onError: (error: Error) =>
+      notify(error.message || t("requestFailed"), "error"),
+  });
+  const deleteStudent = useMutation({
+    mutationFn: () =>
+      fetchApi(`/api/v1/students/${encodeURIComponent(id ?? "")}`, {
+        method: "DELETE",
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["students"] });
+      notify(t("studentDeleted"), "success");
+      navigate("/students");
+    },
+    onError: (error: Error) =>
+      notify(error.message || t("requestFailed"), "error"),
+  });
   const profile = useQuery({
     queryKey: ["student", id],
     queryFn: () =>
@@ -75,33 +108,87 @@ export function StudentProfilePage() {
       </header>
 
       {canWrite && id && (
+        <div className="flex gap-2">
+          {!editingStudent ? (
+            <button
+              type="button"
+              onClick={() => setEditingStudent(true)}
+              className="min-h-10 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              {t("editStudentDetails")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setEditingStudent(false)}
+              className="min-h-10 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              {t("cancel")}
+            </button>
+          )}
+          {student.status === "ACTIVE" ? (
+            <button
+              type="button"
+              disabled={archiveStudent.isPending}
+              onClick={() => {
+                if (window.confirm(t("confirmArchiveStudent"))) {
+                  archiveStudent.mutate();
+                }
+              }}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-amber-200 bg-white px-4 text-sm font-semibold text-amber-800 hover:bg-amber-50 disabled:opacity-50"
+            >
+              <Archive aria-hidden="true" className="h-4 w-4" />
+              {t("archiveStudent")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={deleteStudent.isPending}
+              onClick={() => {
+                if (window.confirm(t("confirmDeleteStudent"))) {
+                  deleteStudent.mutate();
+                }
+              }}
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-200 bg-white px-4 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
+            >
+              <Trash2 aria-hidden="true" className="h-4 w-4" />
+              {t("deleteStudent")}
+            </button>
+          )}
+        </div>
+      )}
+
+      {canWrite && id && (
         <div className="grid gap-4 xl:grid-cols-2">
-          <ActionForm
-            title={t("updateStudent")}
-            path={`/api/v1/students/${encodeURIComponent(id)}`}
-            method="PATCH"
-            fields={[
-              {
-                name: "firstName",
-                label: "firstName",
-                required: true,
-                defaultValue: student.firstName,
-              },
-              {
-                name: "lastName",
-                label: "lastName",
-                required: true,
-                defaultValue: student.lastName,
-              },
-              {
-                name: "dateOfBirth",
-                label: "dateOfBirth",
-                type: "date",
-                defaultValue: student.dateOfBirth ?? "",
-              },
-            ]}
-            invalidate={[["student", id], ["students"]]}
-          />
+          {editingStudent && (
+            <ActionForm
+              title={t("updateStudent")}
+              path={`/api/v1/students/${encodeURIComponent(id)}`}
+              method="PATCH"
+              fields={[
+                {
+                  name: "firstName",
+                  label: "firstName",
+                  required: true,
+                  defaultValue: student.firstName,
+                },
+                {
+                  name: "lastName",
+                  label: "lastName",
+                  required: true,
+                  defaultValue: student.lastName,
+                },
+                {
+                  name: "dateOfBirth",
+                  label: "dateOfBirth",
+                  type: "date",
+                  defaultValue: student.dateOfBirth ?? "",
+                },
+              ]}
+              invalidate={[["student", id], ["students"]]}
+              onSuccess={() => setEditingStudent(false)}
+            />
+          )}
           <ActionForm
             title={t("enrollStudent")}
             path={`/api/v1/students/${encodeURIComponent(id)}/enrollments`}
@@ -392,6 +479,7 @@ function ActionForm({
   method,
   fields,
   invalidate,
+  onSuccess,
   confirmBeforeSubmit = false,
 }: {
   title: string;
@@ -399,6 +487,7 @@ function ActionForm({
   method: "POST" | "PATCH";
   fields: ActionField[];
   invalidate: readonly (readonly unknown[])[];
+  onSuccess?: () => void;
   confirmBeforeSubmit?: boolean;
 }) {
   const { t } = useTranslation();
@@ -444,6 +533,7 @@ function ActionForm({
           queryClient.invalidateQueries({ queryKey }),
         ),
       );
+      onSuccess?.();
     },
     onError: () => {
       setMessage(t("requestFailed"));
@@ -493,35 +583,39 @@ function ActionForm({
             ? String(minDateRecord?.[minDateOption.dateField] ?? "")
             : undefined;
           return (
-          <Field
-            key={field.name}
-            name={field.name}
-            label={t(field.label)}
-            type={field.type}
-            required={field.required}
-            minDate={minDate || undefined}
-            defaultValue={field.defaultValue}
-            options={getActionFieldOptions(
-              field,
-              optionsByPath,
-              selectedValues,
-            )}
-            value={selectedValues[field.name] ?? field.defaultValue ?? ""}
-            disabled={Boolean(
-              field.dependsOn?.some((dependency) => !selectedValues[dependency]),
-            )}
-            onChange={(value) =>
-              setSelectedValues((current) => {
-                const updated = { ...current, [field.name]: value };
-                fields
-                  .filter((dependent) => dependent.dependsOn?.includes(field.name))
-                  .forEach((dependent) => {
-                    updated[dependent.name] = "";
-                  });
-                return updated;
-              })
-            }
-          />
+            <Field
+              key={field.name}
+              name={field.name}
+              label={t(field.label)}
+              type={field.type}
+              required={field.required}
+              minDate={minDate || undefined}
+              defaultValue={field.defaultValue}
+              options={getActionFieldOptions(
+                field,
+                optionsByPath,
+                selectedValues,
+              )}
+              value={selectedValues[field.name] ?? field.defaultValue ?? ""}
+              disabled={Boolean(
+                field.dependsOn?.some(
+                  (dependency) => !selectedValues[dependency],
+                ),
+              )}
+              onChange={(value) =>
+                setSelectedValues((current) => {
+                  const updated = { ...current, [field.name]: value };
+                  fields
+                    .filter((dependent) =>
+                      dependent.dependsOn?.includes(field.name),
+                    )
+                    .forEach((dependent) => {
+                      updated[dependent.name] = "";
+                    });
+                  return updated;
+                })
+              }
+            />
           );
         })}
       </div>
@@ -607,11 +701,12 @@ function getActionFieldOptions(
   if (!field.optionPath) return [];
   const dependencies = field.dependsOn ?? [];
   return (optionsByPath.get(field.optionPath) ?? [])
-    .filter(
-      (item) => dependencies.every((dependency) => {
+    .filter((item) =>
+      dependencies.every((dependency) => {
         const selected = selectedValues[dependency];
         if (!selected) return false;
-        const recordField = dependency === "academicYearId" ? "academicYearId" : dependency;
+        const recordField =
+          dependency === "academicYearId" ? "academicYearId" : dependency;
         return String(item[recordField] ?? "") === selected;
       }),
     )
@@ -657,25 +752,38 @@ function EnrollmentCard({
   const currentPlacement = placements.find(
     (placement) => placement.endsOn === null,
   );
+  const academicYear = asRecord(enrollment.academicYear);
+  const academicYearName = String(
+    academicYear?.name ?? academicYear?.code ?? "",
+  );
+  const enrollmentStatus = String(enrollment.status ?? "");
+  function placementName(placement: Record<string, unknown>) {
+    const section = asRecord(placement.section);
+    const classLevel = asRecord(section?.classLevel);
+    return [classLevel?.name, section?.name]
+      .filter(
+        (value): value is string => typeof value === "string" && Boolean(value),
+      )
+      .join(" · ");
+  }
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="font-medium text-slate-900">
-            {t("enrollment")} · {String(enrollment.status ?? "")}
+            {academicYearName || t("enrollment")} ·{" "}
+            {t(enrollmentStatus.toLowerCase())}
           </p>
           <p className="mt-1 text-sm text-slate-500">
-            {String(enrollment.enrollmentDate ?? "")}
+            {`${t("enrollmentDate")}: ${String(enrollment.enrollmentDate ?? "")}`}
           </p>
           {currentPlacement && (
             <p className="mt-1 text-sm text-slate-600">
               {t("currentPlacement")}:{" "}
-              {String(currentPlacement.sectionId ?? "")}
+              {placementName(currentPlacement) ||
+                t("sectionAssignmentUnavailable")}
             </p>
           )}
-          <p className="mt-1 font-mono text-[11px] text-slate-400">
-            {enrollmentId}
-          </p>
         </div>
         {canWrite && enrollment.status === "ENROLLED" && enrollmentId && (
           <details>
@@ -752,7 +860,8 @@ function EnrollmentCard({
                 {placement.endsOn === null
                   ? t("active")
                   : String(placement.endsOn)}{" "}
-                · {String(placement.sectionId ?? "")}
+                ·{" "}
+                {placementName(placement) || t("sectionAssignmentUnavailable")}
               </li>
             ))}
           </ul>
@@ -760,6 +869,12 @@ function EnrollmentCard({
       )}
     </article>
   );
+}
+
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : undefined;
 }
 
 function StatusBadge({ status }: { status: string }) {

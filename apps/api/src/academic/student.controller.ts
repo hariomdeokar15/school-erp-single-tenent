@@ -1,6 +1,8 @@
 import {
+  BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -8,8 +10,11 @@ import {
   Post,
   Query,
   Req,
+  UploadedFile,
+  UseInterceptors,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { FileInterceptor } from "@nestjs/platform-express";
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from "@nestjs/swagger";
 import { Permission } from "@schoolerp/contracts";
 import { Request } from "express";
 import { CurrentUser, RequirePermissions } from "../auth/auth.decorators";
@@ -28,6 +33,12 @@ import {
   UpdateStudentDto,
 } from "./dto/academic.dto";
 import { StudentService } from "./student.service";
+import { MAX_STUDENT_IMPORT_BYTES } from "./student-csv-import";
+
+interface UploadedCsvFile {
+  buffer: Buffer;
+  originalname: string;
+}
 
 @ApiTags("Students")
 @ApiBearerAuth()
@@ -62,6 +73,50 @@ export class StudentController {
     @CurrentUser() actor: AuthenticatedUser,
   ) {
     return this.students.list(query, actor);
+  }
+
+  @Post("import")
+  @RequirePermissions(Permission.STUDENT_WRITE)
+  @ApiConsumes("multipart/form-data")
+  @ApiBody({
+    schema: {
+      type: "object",
+      properties: {
+        file: { type: "string", format: "binary" },
+        guardianDetailsVerified: { type: "boolean" },
+      },
+      required: ["file"],
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor("file", {
+      limits: {
+        fileSize: MAX_STUDENT_IMPORT_BYTES,
+        fieldSize: 16,
+        fieldNameSize: 100,
+        files: 1,
+        fields: 1,
+      },
+    }),
+  )
+  importStudents(
+    @UploadedFile() file: UploadedCsvFile | undefined,
+    @Body("guardianDetailsVerified")
+    guardianDetailsVerified: string | undefined,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
+  ) {
+    if (!file || !file.originalname.toLowerCase().endsWith(".csv")) {
+      throw new BadRequestException(
+        "Upload a CSV file saved from the student template.",
+      );
+    }
+    return this.students.importStudentsCsv(
+      file.buffer,
+      guardianDetailsVerified === "true",
+      actor,
+      this.auditContext(request),
+    );
   }
 
   @Get(":id")
@@ -111,6 +166,16 @@ export class StudentController {
     @Req() request: Request,
   ) {
     return this.students.archiveStudent(id, actor, this.auditContext(request));
+  }
+
+  @Delete(":id")
+  @RequirePermissions(Permission.STUDENT_WRITE)
+  delete(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
+  ) {
+    return this.students.deleteStudent(id, actor, this.auditContext(request));
   }
 
   @Post(":id/reactivate")

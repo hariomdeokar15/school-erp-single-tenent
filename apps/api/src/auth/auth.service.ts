@@ -361,10 +361,10 @@ export class AuthService {
         throw new BadRequestException("This setup link is invalid or expired.");
       const user = await manager
         .getRepository(User)
-        .createQueryBuilder("user")
-        .leftJoinAndSelect("user.roleAssignments", "roleAssignment")
-        .where("user.id = :id", { id: initial.userId })
-        .setLock("pessimistic_write", undefined, ["user"])
+        .createQueryBuilder("accountuser")
+        .leftJoinAndSelect("accountuser.roleAssignments", "roleAssignment")
+        .where("accountuser.id = :id", { id: initial.userId })
+        .setLock("pessimistic_write", undefined, ["accountuser"])
         .getOne();
       const setupToken = await manager
         .getRepository(EmailVerificationToken)

@@ -23,6 +23,7 @@ import { User, UserStatus } from "../auth/entities/user.entity";
 import { EmailVerificationToken } from "../auth/entities/email-verification-token.entity";
 import { EmailOutboxKind } from "../auth/entities/email-outbox.entity";
 import { EmailOutboxService } from "../auth/email-outbox.service";
+import { MAX_STUDENT_IMPORT_ROWS, parseStudentCsv } from "./student-csv-import";
 import { Guardian } from "./entities/guardian.entity";
 import {
   AcademicYear,
@@ -30,6 +31,7 @@ import {
 } from "./entities/academic-year.entity";
 import { Enrollment, EnrollmentStatus } from "./entities/enrollment.entity";
 import { EnrollmentPlacement } from "./entities/enrollment-placement.entity";
+import { ClassLevel } from "./entities/class-level.entity";
 import { Section } from "./entities/section.entity";
 import { Student, StudentStatus } from "./entities/student.entity";
 import { StudentGuardian } from "./entities/student-guardian.entity";
@@ -85,6 +87,11 @@ export class StudentService {
     actor: AuthenticatedUser,
   ): Promise<PageResult<Record<string, unknown>>> {
     const qb = this.scopedStudentQuery(actor);
+    if (query.status) {
+      qb.andWhere("student.status = :studentStatus", {
+        studentStatus: query.status,
+      });
+    }
     if (query.academicYearId) {
       qb.andWhere(
         `EXISTS (
@@ -95,17 +102,34 @@ export class StudentService {
         { academicYearId: query.academicYearId },
       );
     }
-    if (query.sectionId) {
+    if (query.sectionId || query.classLevelId) {
+      const placementFilters = [
+        query.sectionId ? 'AND filter_section."id" = :sectionId' : "",
+        query.classLevelId
+          ? 'AND filter_section."classLevelId" = :classLevelId'
+          : "",
+      ].join(" ");
       qb.andWhere(
         `EXISTS (
           SELECT 1
           FROM "enrollments" section_enrollment
           JOIN "enrollment_placements" section_placement
             ON section_placement."enrollmentId" = section_enrollment."id"
+          JOIN "academic_years" section_year
+            ON section_year."id" = section_enrollment."academicYearId"
+           AND section_year."status" = 'ACTIVE'
+          JOIN "sections" filter_section
+            ON filter_section."id" = section_placement."sectionId"
           WHERE section_enrollment."studentId" = student."id"
-            AND section_placement."sectionId" = :sectionId
+            AND section_enrollment."status" = 'ENROLLED'
+            AND section_placement."startsOn" <= CURRENT_DATE
+            AND (section_placement."endsOn" IS NULL OR section_placement."endsOn" >= CURRENT_DATE)
+            ${placementFilters}
         )`,
-        { sectionId: query.sectionId },
+        {
+          ...(query.sectionId ? { sectionId: query.sectionId } : {}),
+          ...(query.classLevelId ? { classLevelId: query.classLevelId } : {}),
+        },
       );
     }
     if (query.search?.trim()) {
@@ -126,8 +150,46 @@ export class StudentService {
       .take(query.pageSize);
 
     const [items, total] = await qb.getManyAndCount();
+    const placements = items.length
+      ? await this.placements
+          .createQueryBuilder("placement")
+          .innerJoin("placement.enrollment", "enrollment")
+          .innerJoin("enrollment.academicYear", "academicYear")
+          .innerJoin("placement.section", "section")
+          .innerJoin("section.classLevel", "classLevel")
+          .select("enrollment.studentId", "studentId")
+          .addSelect("classLevel.name", "className")
+          .addSelect("section.name", "sectionName")
+          .where("enrollment.studentId IN (:...studentIds)", {
+            studentIds: items.map((student) => student.id),
+          })
+          .andWhere("enrollment.status = :enrollmentStatus", {
+            enrollmentStatus: EnrollmentStatus.ENROLLED,
+          })
+          .andWhere("academicYear.status = :yearStatus", {
+            yearStatus: AcademicYearStatus.ACTIVE,
+          })
+          .andWhere("placement.startsOn <= CURRENT_DATE")
+          .andWhere(
+            "(placement.endsOn IS NULL OR placement.endsOn >= CURRENT_DATE)",
+          )
+          .orderBy("placement.startsOn", "DESC")
+          .getRawMany<{
+            studentId: string;
+            className: string;
+            sectionName: string;
+          }>()
+      : [];
+    const placementByStudent = new Map(
+      placements.map((placement) => [placement.studentId, placement]),
+    );
+
     return {
-      items: items.map((student) => this.studentSummary(student, actor)),
+      items: items.map((student) => ({
+        ...this.studentSummary(student, actor),
+        className: placementByStudent.get(student.id)?.className ?? null,
+        sectionName: placementByStudent.get(student.id)?.sectionName ?? null,
+      })),
       page: query.page,
       pageSize: query.pageSize,
       total,
@@ -181,6 +243,52 @@ export class StudentService {
       return saved;
     });
     return this.studentSummary(student, actor, true);
+  }
+
+  async deleteStudent(
+    studentId: string,
+    actor: AuthenticatedUser,
+    context: AuditRequestContext,
+  ): Promise<{ deleted: true }> {
+    if (!actor.roles.some((role) => PROMOTION_ROLES.has(role))) {
+      throw new ForbiddenException(
+        "Only an owner, principal, or administrator can permanently delete a student record.",
+      );
+    }
+
+    await this.dataSource.transaction(async (manager) => {
+      const studentRepository = manager.getRepository(Student);
+      const student = await studentRepository.findOne({
+        where: { id: studentId },
+        lock: { mode: "pessimistic_write" },
+      });
+      if (!student) throw new NotFoundException("Student was not found.");
+      if (student.status !== StudentStatus.ARCHIVED) {
+        throw new ConflictException(
+          "Archive the student before permanently deleting the record.",
+        );
+      }
+      const [hasEnrollments, hasGuardianLinks] = await Promise.all([
+        manager.getRepository(Enrollment).exist({ where: { studentId } }),
+        manager.getRepository(StudentGuardian).exist({ where: { studentId } }),
+      ]);
+      if (hasEnrollments || hasGuardianLinks || student.userId) {
+        throw new ConflictException(
+          "This student has linked account, guardian, or enrollment history and cannot be permanently deleted. Keep the record archived.",
+        );
+      }
+      await this.recordAuditWithManager(
+        manager,
+        actor,
+        context,
+        "student.deleted",
+        "student",
+        studentId,
+        { studentNumber: student.studentNumber },
+      );
+      await studentRepository.remove(student);
+    });
+    return { deleted: true };
   }
 
   async reactivateStudent(
@@ -428,6 +536,7 @@ export class StudentService {
       .leftJoinAndSelect("enrollment.academicYear", "academicYear")
       .leftJoinAndSelect("enrollment.placements", "placement")
       .leftJoinAndSelect("placement.section", "section")
+      .leftJoinAndSelect("section.classLevel", "classLevel")
       .where("enrollment.studentId = :studentId", { studentId })
       .orderBy("academicYear.startsOn", "DESC")
       .addOrderBy("placement.startsOn", "DESC");
@@ -624,6 +733,549 @@ export class StudentService {
         ? { familyPortal: saved.familyPortalAccount }
         : {}),
     };
+  }
+
+  async importStudentsCsv(
+    file: Buffer,
+    guardianDetailsVerified: boolean,
+    actor: AuthenticatedUser,
+    context: AuditRequestContext,
+  ): Promise<{
+    total: number;
+    created: number;
+    failed: number;
+    enrolled: number;
+    guardiansLinked: number;
+    setupEmailsQueued: number;
+    results: Array<{
+      row: number;
+      status: "CREATED" | "FAILED";
+      message?: string;
+      enrolled?: boolean;
+      guardianLinked?: boolean;
+      setupEmailQueued?: boolean;
+    }>;
+  }> {
+    const rows = parseStudentCsv(file);
+    if (rows.length === 0) {
+      throw new BadRequestException("The CSV file has no student rows.");
+    }
+    if (rows.length > MAX_STUDENT_IMPORT_ROWS) {
+      throw new BadRequestException(
+        `Import no more than ${MAX_STUDENT_IMPORT_ROWS} students at a time.`,
+      );
+    }
+    const guardianRows = rows.filter((row) =>
+      [
+        row.guardianFirstName,
+        row.guardianLastName,
+        row.guardianEmail,
+        row.guardianPhone,
+        row.relationship,
+      ].some((value) => value?.trim()),
+    ).length;
+    if (guardianRows > 0 && !guardianDetailsVerified) {
+      throw new BadRequestException(
+        "studentImportGuardianVerificationRequired",
+      );
+    }
+
+    const studentNumbers = rows.map((row) =>
+      row.studentNumber.trim().toUpperCase(),
+    );
+    const uniqueNumbers = [...new Set(studentNumbers)];
+    const existing = uniqueNumbers.length
+      ? await this.students
+          .createQueryBuilder("student")
+          .select('UPPER(student."studentNumber")', "studentNumber")
+          .where('UPPER(student."studentNumber") IN (:...numbers)', {
+            numbers: uniqueNumbers,
+          })
+          .getRawMany<{ studentNumber: string }>()
+      : [];
+    const knownNumbers = new Set(
+      existing.map((student) => student.studentNumber),
+    );
+    const seenNumbers = new Set<string>();
+    const accepted: typeof rows = [];
+    const results: Array<{
+      row: number;
+      status: "CREATED" | "FAILED";
+      message?: string;
+      enrolled?: boolean;
+      guardianLinked?: boolean;
+      setupEmailQueued?: boolean;
+    }> = [];
+
+    for (const row of rows) {
+      const number = row.studentNumber.trim().toUpperCase();
+      const error = this.validateImportedStudent(row);
+      if (error) {
+        results.push({ row: row.rowNumber, status: "FAILED", message: error });
+      } else if (knownNumbers.has(number) || seenNumbers.has(number)) {
+        results.push({
+          row: row.rowNumber,
+          status: "FAILED",
+          message: "studentImportDuplicateStudent",
+        });
+      } else {
+        seenNumbers.add(number);
+        accepted.push(row);
+      }
+    }
+
+    for (const row of accepted) {
+      try {
+        const outcome = await this.dataSource.transaction((manager) =>
+          this.importStudentRow(manager, row, actor, context),
+        );
+        results.push({
+          row: row.rowNumber,
+          status: "CREATED",
+          ...outcome,
+        });
+      } catch (error) {
+        results.push({
+          row: row.rowNumber,
+          status: "FAILED",
+          message: this.safeImportError(error),
+        });
+      }
+    }
+
+    results.sort((left, right) => left.row - right.row);
+    const created = results.filter(
+      (result) => result.status === "CREATED",
+    ).length;
+    await this.dataSource.transaction(async (manager) => {
+      await manager.getRepository(AuditEvent).save({
+        actorId: actor.id,
+        actorRole: actor.roles.join(","),
+        action: "student.import.completed",
+        entityName: "student_import",
+        entityId: null,
+        ipAddress: context.ipAddress,
+        userAgent: context.userAgent,
+        correlationId: context.correlationId,
+        metadata: {
+          totalRows: rows.length,
+          createdRows: created,
+          rejectedRows: rows.length - created,
+          guardianRows,
+          guardianDetailsVerified,
+        },
+      });
+    });
+    return {
+      total: rows.length,
+      created,
+      failed: rows.length - created,
+      enrolled: results.filter((result) => result.enrolled).length,
+      guardiansLinked: results.filter((result) => result.guardianLinked).length,
+      setupEmailsQueued: results.filter((result) => result.setupEmailQueued)
+        .length,
+      results,
+    };
+  }
+
+  private validateImportedStudent(row: {
+    studentNumber: string;
+    firstName: string;
+    lastName: string;
+    dateOfBirth?: string;
+    academicYearCode?: string;
+    classCode?: string;
+    sectionCode?: string;
+    enrollmentDate?: string;
+    guardianFirstName?: string;
+    guardianLastName?: string;
+    guardianEmail?: string;
+    guardianPhone?: string;
+    relationship?: string;
+  }): string | undefined {
+    if (!/^[A-Za-z0-9][A-Za-z0-9_/-]{0,39}$/.test(row.studentNumber.trim())) {
+      return "studentImportInvalidStudentNumber";
+    }
+    if (!row.firstName.trim() || row.firstName.trim().length > 120) {
+      return "studentImportNameInvalid";
+    }
+    if (!row.lastName.trim() || row.lastName.trim().length > 120) {
+      return "studentImportNameInvalid";
+    }
+    if (
+      row.dateOfBirth &&
+      (!this.isValidDateOnly(row.dateOfBirth) ||
+        row.dateOfBirth > new Date().toISOString().slice(0, 10))
+    ) {
+      return "studentImportDateInvalid";
+    }
+    const placementValues = [
+      row.academicYearCode,
+      row.classCode,
+      row.sectionCode,
+      row.enrollmentDate,
+    ];
+    const hasPlacement = placementValues.some((value) => value?.trim());
+    if (hasPlacement && placementValues.some((value) => !value?.trim())) {
+      return "studentImportPlacementIncomplete";
+    }
+    if (
+      hasPlacement &&
+      [row.academicYearCode, row.classCode, row.sectionCode].some(
+        (value) => !value || value.length > 32,
+      )
+    ) {
+      return "studentImportCodeTooLong";
+    }
+    if (row.enrollmentDate && !this.isValidDateOnly(row.enrollmentDate)) {
+      return "studentImportEnrollmentDateInvalid";
+    }
+
+    const guardianRequiredValues = [
+      row.guardianFirstName,
+      row.guardianLastName,
+      row.guardianEmail,
+      row.relationship,
+    ];
+    const hasGuardian =
+      guardianRequiredValues.some((value) => value?.trim()) ||
+      Boolean(row.guardianPhone?.trim());
+    if (hasGuardian && guardianRequiredValues.some((value) => !value?.trim())) {
+      return "studentImportGuardianIncomplete";
+    }
+    if (
+      row.guardianFirstName &&
+      (row.guardianFirstName.length > 120 ||
+        row.guardianLastName!.length > 120 ||
+        row.guardianFirstName.trim().length +
+          row.guardianLastName!.trim().length +
+          1 >
+          120 ||
+        row.relationship!.length > 50)
+    ) {
+      return "studentImportGuardianFieldsInvalid";
+    }
+    if (
+      row.guardianEmail &&
+      (row.guardianEmail.length > 320 ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.guardianEmail))
+    ) {
+      return "studentImportGuardianEmailInvalid";
+    }
+    if (
+      row.guardianPhone &&
+      (row.guardianPhone.length < 7 ||
+        row.guardianPhone.length > 20 ||
+        !/^\+?[0-9][0-9 ()-]{5,18}$/.test(row.guardianPhone))
+    ) {
+      return "studentImportGuardianPhoneInvalid";
+    }
+    return undefined;
+  }
+
+  private async importStudentRow(
+    manager: EntityManager,
+    row: ReturnType<typeof parseStudentCsv>[number],
+    actor: AuthenticatedUser,
+    context: AuditRequestContext,
+  ): Promise<{
+    enrolled: boolean;
+    guardianLinked: boolean;
+    setupEmailQueued: boolean;
+  }> {
+    let year: AcademicYear | undefined;
+    let section: Section | undefined;
+    if (row.academicYearCode && row.classCode && row.sectionCode) {
+      year =
+        (await manager
+          .getRepository(AcademicYear)
+          .createQueryBuilder("academicYear")
+          .where("UPPER(academicYear.code) = UPPER(:code)", {
+            code: row.academicYearCode,
+          })
+          .getOne()) ?? undefined;
+      const classLevel =
+        (await manager
+          .getRepository(ClassLevel)
+          .createQueryBuilder("classLevel")
+          .where("UPPER(classLevel.code) = UPPER(:code)", {
+            code: row.classCode,
+          })
+          .andWhere("classLevel.isActive = true")
+          .getOne()) ?? undefined;
+      if (!year || year.status === AcademicYearStatus.CLOSED || !classLevel) {
+        throw new BadRequestException("studentImportAcademicCodeNotFound");
+      }
+      if (!row.enrollmentDate) {
+        throw new BadRequestException("studentImportPlacementIncomplete");
+      }
+      if (
+        row.enrollmentDate < year.startsOn ||
+        row.enrollmentDate > year.endsOn
+      ) {
+        throw new BadRequestException("studentImportEnrollmentDateOutsideYear");
+      }
+      section =
+        (await manager
+          .getRepository(Section)
+          .createQueryBuilder("section")
+          .where("section.academicYearId = :academicYearId", {
+            academicYearId: year.id,
+          })
+          .andWhere("section.classLevelId = :classLevelId", {
+            classLevelId: classLevel.id,
+          })
+          .andWhere("UPPER(section.code) = UPPER(:code)", {
+            code: row.sectionCode,
+          })
+          .andWhere("section.isActive = true")
+          .setLock("pessimistic_write")
+          .getOne()) ?? undefined;
+      if (!section) {
+        throw new BadRequestException("studentImportSectionUnavailable");
+      }
+      await this.assertSectionCapacity(manager, section);
+    }
+
+    const studentRepository = manager.getRepository(Student);
+    const student = await studentRepository.save(
+      studentRepository.create({
+        studentNumber: row.studentNumber.trim().toUpperCase(),
+        firstName: row.firstName.trim(),
+        lastName: row.lastName.trim(),
+        dateOfBirth: row.dateOfBirth ?? null,
+        status: StudentStatus.ACTIVE,
+        userId: null,
+      }),
+    );
+    await this.recordAuditWithManager(
+      manager,
+      actor,
+      context,
+      "student.bulk_imported",
+      "student",
+      student.id,
+      { source: "excel_csv" },
+    );
+
+    if (year && section && row.enrollmentDate) {
+      const enrollmentRepository = manager.getRepository(Enrollment);
+      const enrollment = await enrollmentRepository.save(
+        enrollmentRepository.create({
+          studentId: student.id,
+          academicYearId: year.id,
+          status: EnrollmentStatus.ENROLLED,
+          enrollmentDate: row.enrollmentDate,
+          exitDate: null,
+        }),
+      );
+      await manager.getRepository(EnrollmentPlacement).save({
+        enrollmentId: enrollment.id,
+        academicYearId: year.id,
+        sectionId: section.id,
+        startsOn: row.enrollmentDate,
+        endsOn: null,
+        reason: "Initial enrollment via student import",
+      });
+      await this.recordAuditWithManager(
+        manager,
+        actor,
+        context,
+        "student.enrollment.created",
+        "enrollment",
+        enrollment.id,
+        { source: "excel_csv" },
+      );
+    }
+
+    let guardianLinked = false;
+    let setupEmailQueued = false;
+    if (
+      row.guardianFirstName &&
+      row.guardianLastName &&
+      row.guardianEmail &&
+      row.relationship
+    ) {
+      const portal = await this.createOrFindGuardianForImport(
+        manager,
+        row,
+        actor,
+        context,
+        student.id,
+      );
+      guardianLinked = true;
+      setupEmailQueued = portal.setupEmailQueued;
+    }
+
+    return {
+      enrolled: Boolean(year && section),
+      guardianLinked,
+      setupEmailQueued,
+    };
+  }
+
+  private async createOrFindGuardianForImport(
+    manager: EntityManager,
+    row: ReturnType<typeof parseStudentCsv>[number],
+    actor: AuthenticatedUser,
+    context: AuditRequestContext,
+    studentId: string,
+  ): Promise<{ setupEmailQueued: boolean }> {
+    const email = row.guardianEmail!.trim().toLowerCase();
+    const userRepository = manager.getRepository(User);
+    const existingUser = await userRepository.findOne({
+      where: { email },
+      relations: { roleAssignments: true },
+    });
+    let user: User;
+    let guardian: Guardian | null;
+    let setupEmailQueued = false;
+    if (existingUser) {
+      if (
+        existingUser.status !== UserStatus.ACTIVE ||
+        !existingUser.roleAssignments.some(
+          (assignment) => assignment.role === UserRole.PARENT,
+        )
+      ) {
+        throw new ConflictException("studentImportGuardianAccountConflict");
+      }
+      user = existingUser;
+      guardian = await manager.getRepository(Guardian).findOneBy({
+        userId: user.id,
+      });
+      if (!guardian) {
+        guardian = await manager.getRepository(Guardian).save({
+          firstName: row.guardianFirstName!.trim(),
+          lastName: row.guardianLastName!.trim(),
+          email,
+          phone: row.guardianPhone?.trim() || null,
+          userId: user.id,
+        });
+      }
+      if (user.mustChangePassword && !user.emailVerifiedAt) {
+        await this.queueFamilySetupEmail(manager, user);
+        setupEmailQueued = true;
+      }
+    } else {
+      const secret = randomBytes(32).toString("base64url");
+      const passwordHash = await argon2.hash(secret, {
+        type: argon2.argon2id,
+        memoryCost: 19_456,
+        timeCost: 2,
+        parallelism: 1,
+      });
+      user = await userRepository.save(
+        userRepository.create({
+          email,
+          displayName: `${row.guardianFirstName!.trim()} ${row.guardianLastName!.trim()}`,
+          passwordHash,
+          status: UserStatus.ACTIVE,
+          mustChangePassword: true,
+        }),
+      );
+      await manager.getRepository(RoleAssignment).save(
+        manager.getRepository(RoleAssignment).create({
+          userId: user.id,
+          role: UserRole.PARENT,
+        }),
+      );
+      guardian = await manager.getRepository(Guardian).save(
+        manager.getRepository(Guardian).create({
+          firstName: row.guardianFirstName!.trim(),
+          lastName: row.guardianLastName!.trim(),
+          email,
+          phone: row.guardianPhone?.trim() || null,
+          userId: user.id,
+        }),
+      );
+      await this.recordAuditWithManager(
+        manager,
+        actor,
+        context,
+        "auth.family_portal.created",
+        "user",
+        user.id,
+        { role: UserRole.PARENT, studentId },
+      );
+
+      await this.queueFamilySetupEmail(manager, user);
+      setupEmailQueued = true;
+    }
+
+    const activeLink = await manager.getRepository(StudentGuardian).exist({
+      where: { studentId, guardianId: guardian.id, endedAt: IsNull() },
+    });
+    if (!activeLink) {
+      await manager.getRepository(StudentGuardian).save(
+        manager.getRepository(StudentGuardian).create({
+          studentId,
+          guardianId: guardian.id,
+          relationship: row.relationship!.trim(),
+          isPrimaryContact: true,
+        }),
+      );
+      await this.recordAuditWithManager(
+        manager,
+        actor,
+        context,
+        "student.guardian.linked",
+        "guardian",
+        guardian.id,
+        { studentId, isPrimaryContact: true, source: "excel_csv" },
+      );
+    }
+    return { setupEmailQueued };
+  }
+
+  private async queueFamilySetupEmail(
+    manager: EntityManager,
+    user: User,
+  ): Promise<void> {
+    const token = randomBytes(32).toString("base64url");
+    const verification = await manager
+      .getRepository(EmailVerificationToken)
+      .save(
+        manager.getRepository(EmailVerificationToken).create({
+          userId: user.id,
+          tokenHash: createHash("sha256").update(token).digest("hex"),
+          emailVersion: user.emailVersion,
+          language: "en",
+          expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+          usedAt: null,
+        }),
+      );
+    await this.emailOutbox.enqueueLink(manager, {
+      userId: user.id,
+      kind: EmailOutboxKind.VERIFY_EMAIL,
+      tokenId: verification.id,
+      emailVersion: user.emailVersion,
+      language: "en",
+      token,
+      expiresAt: verification.expiresAt,
+    });
+  }
+
+  private safeImportError(error: unknown): string {
+    if (error instanceof BadRequestException) {
+      return error.message.startsWith("studentImport")
+        ? error.message
+        : "studentImportRowFailed";
+    }
+    if (error instanceof ConflictException) {
+      return error.message === "studentImportGuardianAccountConflict"
+        ? error.message
+        : "studentImportRowConflict";
+    }
+    return "studentImportRowFailed";
+  }
+
+  private isValidDateOnly(value: string): boolean {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    return (
+      !Number.isNaN(parsed.valueOf()) &&
+      parsed.toISOString().slice(0, 10) === value
+    );
   }
 
   async listFamilyPortalAccounts(): Promise<Record<string, unknown>[]> {

@@ -44,6 +44,15 @@ import {
 export class AcademicController {
   constructor(private readonly academic: AcademicService) {}
 
+  @Get("reports/enrollment-summary")
+  @RequirePermissions(Permission.ACADEMIC_READ, Permission.STUDENT_READ)
+  enrollmentSummary(
+    @Query("academicYearId", ParseUUIDPipe) academicYearId: string,
+    @CurrentUser() actor: AuthenticatedUser,
+  ) {
+    return this.academic.enrollmentSummary(academicYearId, actor);
+  }
+
   @Get("years")
   @RequirePermissions(Permission.ACADEMIC_READ)
   listYears(@Query() query: PageQueryDto) {
@@ -82,7 +91,18 @@ export class AcademicController {
 
   @Delete("years/:id")
   @RequirePermissions(Permission.ACADEMIC_WRITE)
-  deleteYear(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() actor: AuthenticatedUser, @Req() request: Request) { return this.academic.deleteRecord("year", id, actor, this.auditContext(request)); }
+  deleteYear(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
+  ) {
+    return this.academic.deleteRecord(
+      "year",
+      id,
+      actor,
+      this.auditContext(request),
+    );
+  }
 
   @Post("years/:id/activate")
   @RequirePermissions(Permission.ACADEMIC_WRITE)
@@ -145,7 +165,18 @@ export class AcademicController {
   }
   @Delete("terms/:id")
   @RequirePermissions(Permission.ACADEMIC_WRITE)
-  deleteTerm(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() actor: AuthenticatedUser, @Req() request: Request) { return this.academic.deleteRecord("term", id, actor, this.auditContext(request)); }
+  deleteTerm(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
+  ) {
+    return this.academic.deleteRecord(
+      "term",
+      id,
+      actor,
+      this.auditContext(request),
+    );
+  }
 
   @Get("class-levels")
   @RequirePermissions(Permission.ACADEMIC_READ)
@@ -184,7 +215,18 @@ export class AcademicController {
   }
   @Delete("class-levels/:id")
   @RequirePermissions(Permission.ACADEMIC_WRITE)
-  deleteClassLevel(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() actor: AuthenticatedUser, @Req() request: Request) { return this.academic.deleteRecord("class-level", id, actor, this.auditContext(request)); }
+  deleteClassLevel(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
+  ) {
+    return this.academic.deleteRecord(
+      "class-level",
+      id,
+      actor,
+      this.auditContext(request),
+    );
+  }
 
   @Get("sections")
   @RequirePermissions(Permission.ACADEMIC_READ)
@@ -223,7 +265,18 @@ export class AcademicController {
   }
   @Delete("sections/:id")
   @RequirePermissions(Permission.ACADEMIC_WRITE)
-  deleteSection(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() actor: AuthenticatedUser, @Req() request: Request) { return this.academic.deleteRecord("section", id, actor, this.auditContext(request)); }
+  deleteSection(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
+  ) {
+    return this.academic.deleteRecord(
+      "section",
+      id,
+      actor,
+      this.auditContext(request),
+    );
+  }
 
   @Get("subjects")
   @RequirePermissions(Permission.ACADEMIC_READ)
@@ -262,7 +315,18 @@ export class AcademicController {
   }
   @Delete("subjects/:id")
   @RequirePermissions(Permission.ACADEMIC_WRITE)
-  deleteSubject(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() actor: AuthenticatedUser, @Req() request: Request) { return this.academic.deleteRecord("subject", id, actor, this.auditContext(request)); }
+  deleteSubject(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
+  ) {
+    return this.academic.deleteRecord(
+      "subject",
+      id,
+      actor,
+      this.auditContext(request),
+    );
+  }
 
   @Get("years/:yearId/class-levels/:classLevelId/subjects")
   @RequirePermissions(Permission.ACADEMIC_READ)
@@ -292,7 +356,18 @@ export class AcademicController {
   }
   @Delete("years/:yearId/class-levels/:classLevelId/subjects/:id")
   @RequirePermissions(Permission.ACADEMIC_WRITE)
-  deleteClassSubject(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() actor: AuthenticatedUser, @Req() request: Request) { return this.academic.deleteRecord("class-subject", id, actor, this.auditContext(request)); }
+  deleteClassSubject(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
+  ) {
+    return this.academic.deleteRecord(
+      "class-subject",
+      id,
+      actor,
+      this.auditContext(request),
+    );
+  }
 
   @Get("sections/:sectionId/subjects")
   @RequirePermissions(Permission.ACADEMIC_READ)
@@ -317,7 +392,18 @@ export class AcademicController {
   }
   @Delete("sections/:sectionId/subjects/:id")
   @RequirePermissions(Permission.ACADEMIC_WRITE)
-  deleteSectionSubject(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() actor: AuthenticatedUser, @Req() request: Request) { return this.academic.deleteRecord("section-subject", id, actor, this.auditContext(request)); }
+  deleteSectionSubject(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
+  ) {
+    return this.academic.deleteRecord(
+      "section-subject",
+      id,
+      actor,
+      this.auditContext(request),
+    );
+  }
 
   @Get("teacher-assignments")
   @RequirePermissions(Permission.ACADEMIC_READ)
@@ -343,7 +429,18 @@ export class AcademicController {
   }
   @Delete("teacher-assignments/:id")
   @RequirePermissions(Permission.ACADEMIC_WRITE)
-  deleteTeacherAssignment(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() actor: AuthenticatedUser, @Req() request: Request) { return this.academic.deleteRecord("teacher-assignment", id, actor, this.auditContext(request)); }
+  deleteTeacherAssignment(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
+  ) {
+    return this.academic.deleteRecord(
+      "teacher-assignment",
+      id,
+      actor,
+      this.auditContext(request),
+    );
+  }
 
   @Patch("teacher-assignments/:id/end")
   @RequirePermissions(Permission.ACADEMIC_WRITE)
@@ -385,7 +482,18 @@ export class AcademicController {
   }
   @Delete("class-teacher-assignments/:id")
   @RequirePermissions(Permission.ACADEMIC_WRITE)
-  deleteClassTeacherAssignment(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() actor: AuthenticatedUser, @Req() request: Request) { return this.academic.deleteRecord("class-teacher-assignment", id, actor, this.auditContext(request)); }
+  deleteClassTeacherAssignment(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() request: Request,
+  ) {
+    return this.academic.deleteRecord(
+      "class-teacher-assignment",
+      id,
+      actor,
+      this.auditContext(request),
+    );
+  }
 
   @Patch("class-teacher-assignments/:id/end")
   @RequirePermissions(Permission.ACADEMIC_WRITE)

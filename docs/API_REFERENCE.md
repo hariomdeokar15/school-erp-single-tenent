@@ -578,3 +578,51 @@ All paths below are relative to `/api/v1`. `Auth` means bearer authentication is
 | PATCH  | `/guardians/{id}/link-account`                                  | `student:write`  |
 | POST   | `/enrollments/{enrollmentId}/placements`                        | `student:write`  |
 | POST   | `/enrollments/{enrollmentId}/close`                             | `student:write`  |
+
+## 2026-12-02 11:54 IST — M2 enrollment report endpoint
+
+This dated addition documents the M2 report API without replacing earlier endpoint notes.
+
+### `GET /academic/reports/enrollment-summary`
+
+Returns enrollment totals and a class/section breakdown for one academic year. This endpoint has no request body. Supply the academic year UUID as a query parameter. It requires both `academic:read` and `student:read`, and is restricted to `OWNER`, `PRINCIPAL`, and `ADMIN` roles.
+
+```http
+GET /api/v1/academic/reports/enrollment-summary?academicYearId=9a1cdb2f-4ca8-4749-83eb-b36198a4b4dc
+Authorization: Bearer <access-token>
+```
+
+Example `200` response:
+
+```json
+{
+  "academicYear": {
+    "id": "9a1cdb2f-4ca8-4749-83eb-b36198a4b4dc",
+    "name": "Academic Year 2026–27",
+    "startsOn": "2026-06-16",
+    "endsOn": "2027-03-31"
+  },
+  "totals": {
+    "totalCount": 120,
+    "enrolledCount": 112,
+    "completedCount": 3,
+    "withdrawnCount": 2,
+    "transferredCount": 3,
+    "archivedCount": 1
+  },
+  "sections": [
+    {
+      "className": "Class 1",
+      "sectionName": "Section A",
+      "totalCount": 30,
+      "enrolledCount": 28,
+      "completedCount": 1,
+      "withdrawnCount": 0,
+      "transferredCount": 1,
+      "archivedCount": 0
+    }
+  ]
+}
+```
+
+`404` means the requested academic year does not exist. `403` means the account lacks the required permissions or allowed role.
