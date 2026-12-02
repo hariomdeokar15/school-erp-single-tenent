@@ -90,9 +90,19 @@ export function AcademicReportsPage() {
       .map((row) =>
         row
           .map((value) => {
-            const safeValue = /^[\u0000-\u0020]*[=+\-@]/.test(value)
-              ? `'${value}`
-              : value;
+            let firstVisibleIndex = 0;
+            while (
+              firstVisibleIndex < value.length &&
+              value.charCodeAt(firstVisibleIndex) <= 0x20
+            ) {
+              firstVisibleIndex += 1;
+            }
+            const firstVisibleCharacter = value[firstVisibleIndex];
+            const safeValue =
+              firstVisibleCharacter !== undefined &&
+              ["=", "+", "-", "@"].includes(firstVisibleCharacter)
+                ? `'${value}`
+                : value;
             return `"${safeValue.replace(/"/g, '""')}"`;
           })
           .join(","),

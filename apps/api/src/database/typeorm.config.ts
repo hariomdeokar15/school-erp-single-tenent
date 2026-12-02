@@ -26,8 +26,6 @@ export const getTypeOrmConfig = (
   configService: ConfigService,
 ): TypeOrmModuleOptions => {
   const dbUrl = configService.get<string>("database.url");
-  const environment = configService.get<string>("environment");
-
   return {
     type: "postgres",
     url: dbUrl,

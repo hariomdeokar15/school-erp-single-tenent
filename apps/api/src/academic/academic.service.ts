@@ -7,7 +7,7 @@ import {
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Permission, UserRole } from "@schoolerp/contracts";
-import { In, Like, Repository } from "typeorm";
+import { In, Repository } from "typeorm";
 import { AuditService } from "../audit/services/audit.service";
 import { RoleAssignment } from "../auth/entities/role-assignment.entity";
 import { AuthenticatedUser } from "../auth/auth.types";
