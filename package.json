@@ -6,7 +6,7 @@
   "scripts": {
     "build": "corepack pnpm --recursive --if-present --filter \"./packages/*\" run build && corepack pnpm --recursive --if-present --filter \"./apps/*\" run build",
     "lint": "corepack pnpm --recursive --if-present run lint",
-    "typecheck": "corepack pnpm --recursive --if-present run typecheck",
+    "typecheck": "corepack pnpm --recursive --if-present --filter \"./packages/*\" run build && corepack pnpm --recursive --if-present run typecheck",
     "test": "corepack pnpm --recursive --if-present run test",
     "format": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md}\"",
     "format:fix": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\""
