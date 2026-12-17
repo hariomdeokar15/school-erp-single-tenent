@@ -9,6 +9,7 @@ import { I18nModule } from "./i18n/i18n.module";
 import { FeatureFlagsModule } from "./config/feature-flags.module";
 import { AuthModule } from "./auth/auth.module";
 import { AcademicModule } from "./academic/academic.module";
+import { AttendanceModule } from "./attendance/attendance.module";
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { AcademicModule } from "./academic/academic.module";
     FeatureFlagsModule,
     AuthModule,
     AcademicModule,
+    AttendanceModule,
   ],
 })
 export class AppModule {}

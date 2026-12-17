@@ -382,6 +382,52 @@ const mr = {
   reportTotalStudents: "विद्यार्थी",
   reportTotals: "एकूण",
   notPlaced: "तुकडी नियुक्त केलेली नाही",
+  dailyAttendance: "दैनिक उपस्थिती",
+  attendanceDescription:
+    "तुमच्या नेमून दिलेल्या वर्गाची उपस्थिती नोंदवा. नोंदवल्यानंतर बदल करण्यासाठी कारण द्यावे लागेल आणि ते इतिहासात नोंदवले जाईल.",
+  attendanceDate: "उपस्थितीची तारीख",
+  futureAttendanceDate: "भविष्यातील तारखेसाठी उपस्थिती नोंदवता येत नाही.",
+  attendanceOverview: "शाळेचा उपस्थिती आढावा",
+  attendanceAdminDescription:
+    "शाळेतील प्रत्येक वर्ग आणि विद्यार्थ्याची उपस्थिती पहा. वर्गशिक्षक उपस्थिती नोंदवतात; अधिकृत कर्मचारी सादर केलेल्या नोंदी दुरुस्त करू शकतात.",
+  todayAttendanceDetails: "{{date}} ची उपस्थिती माहिती",
+  openAttendance: "उपस्थिती उघडा",
+  attendanceTotalStudents: "विद्यार्थी",
+  attendanceUnmarked: "नोंद नाही",
+  attendanceBySection: "वर्ग आणि तुकडीनुसार उपस्थिती",
+  classSection: "वर्ग आणि तुकडी",
+  allStudentAttendance: "सर्व विद्यार्थ्यांची उपस्थिती",
+  filterSection: "तुकडी निवडा",
+  attendancePageDetails:
+    "पृष्ठ {{page}} · प्रत्येक पृष्ठावर {{pageSize}} · एकूण {{total}} विद्यार्थी",
+  previousPage: "मागील",
+  nextPage: "पुढील",
+  noAttendanceDetails: "या तारखेसाठी नोंदणी केलेले विद्यार्थी आढळले नाहीत.",
+  noAttendanceSections: "या तारखेसाठी नेमलेला वर्ग नाही",
+  attendanceLoadFailed:
+    "उपस्थिती लोड झाली नाही. रीफ्रेश करून पुन्हा प्रयत्न करा.",
+  attendanceSaveFailed: "उपस्थिती जतन करता आली नाही.",
+  attendanceSaved: "उपस्थिती जतन झाली.",
+  attendanceCorrectionSaved: "उपस्थितीतील दुरुस्ती जतन करून नोंदवली.",
+  onlyClassTeacherMarks:
+    "प्रारंभिक उपस्थिती फक्त नेमलेले वर्गशिक्षक नोंदवू शकतात. विद्यमान नोंदीत कारण देऊन दुरुस्ती करता येते.",
+  correctionHistory: "दुरुस्ती इतिहास ({{count}})",
+  attendanceCount: "{{count}} विद्यार्थी",
+  markAllPresent: "सर्वांना उपस्थित नोंदवा",
+  attendanceNoStudents:
+    "या तारखेला या वर्गात सक्रिय नोंदणी केलेले विद्यार्थी नाहीत.",
+  attendanceStudent: "विद्यार्थी",
+  attendanceStatus: "स्थिती",
+  attendanceCorrection: "दुरुस्ती",
+  correctionReason: "दुरुस्तीचे कारण",
+  saveCorrection: "दुरुस्ती जतन करा",
+  saveAttendance: "उपस्थिती जतन करा",
+  attendanceCounts:
+    "उपस्थित: {{present}} · अनुपस्थित: {{absent}} · उशिरा: {{late}} · सूट: {{excused}}",
+  attendance_PRESENT: "उपस्थित",
+  attendance_ABSENT: "अनुपस्थित",
+  attendance_LATE: "उशिरा",
+  attendance_EXCUSED: "सूट",
 } as const;
 
 export default mr;

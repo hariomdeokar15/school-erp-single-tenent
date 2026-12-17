@@ -405,6 +405,52 @@ const en = {
   reportTotalStudents: "Students",
   reportTotals: "Totals",
   notPlaced: "Not assigned to a section",
+  dailyAttendance: "Daily attendance",
+  attendanceDescription:
+    "Take attendance for your assigned class. Status changes after submission require a reason and are recorded in history.",
+  attendanceDate: "Attendance date",
+  futureAttendanceDate: "Attendance cannot be recorded for a future date.",
+  attendanceOverview: "School attendance overview",
+  attendanceAdminDescription:
+    "Review attendance for every class and student in the school. Class teachers record attendance; authorized staff can correct submitted records.",
+  todayAttendanceDetails: "Attendance details for {{date}}",
+  openAttendance: "Open attendance",
+  attendanceTotalStudents: "Students",
+  attendanceUnmarked: "Unmarked",
+  attendanceBySection: "Attendance by class and section",
+  classSection: "Class and section",
+  allStudentAttendance: "All student attendance",
+  filterSection: "Filter section",
+  attendancePageDetails:
+    "Page {{page}} · {{pageSize}} per page · {{total}} students",
+  previousPage: "Previous",
+  nextPage: "Next",
+  noAttendanceDetails: "No enrolled students found for this date.",
+  noAttendanceSections: "No assigned sections for this date",
+  attendanceLoadFailed:
+    "Attendance could not be loaded. Refresh and try again.",
+  attendanceSaveFailed: "Attendance could not be saved.",
+  attendanceSaved: "Attendance saved.",
+  attendanceCorrectionSaved: "Attendance correction saved and recorded.",
+  onlyClassTeacherMarks:
+    "Only the assigned class teacher can submit the initial attendance. You can correct an existing record with a reason.",
+  correctionHistory: "Correction history ({{count}})",
+  attendanceCount: "{{count}} students",
+  markAllPresent: "Mark all present",
+  attendanceNoStudents:
+    "No active enrolled students are placed in this section on this date.",
+  attendanceStudent: "Student",
+  attendanceStatus: "Status",
+  attendanceCorrection: "Correction",
+  correctionReason: "Reason for correction",
+  saveCorrection: "Save correction",
+  saveAttendance: "Save attendance",
+  attendanceCounts:
+    "Present: {{present}} · Absent: {{absent}} · Late: {{late}} · Excused: {{excused}}",
+  attendance_PRESENT: "Present",
+  attendance_ABSENT: "Absent",
+  attendance_LATE: "Late",
+  attendance_EXCUSED: "Excused",
 } as const;
 
 export default en;

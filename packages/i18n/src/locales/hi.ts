@@ -385,6 +385,51 @@ const hi = {
   reportTotalStudents: "विद्यार्थी",
   reportTotals: "कुल",
   notPlaced: "सेक्शन आवंटित नहीं है",
+  dailyAttendance: "दैनिक उपस्थिति",
+  attendanceDescription:
+    "अपनी निर्धारित कक्षा की उपस्थिति दर्ज करें। जमा करने के बाद बदलाव के लिए कारण देना होगा और वह इतिहास में दर्ज होगा।",
+  attendanceDate: "उपस्थिति की तारीख",
+  futureAttendanceDate: "भविष्य की तारीख के लिए उपस्थिति दर्ज नहीं की जा सकती।",
+  attendanceOverview: "स्कूल उपस्थिति विवरण",
+  attendanceAdminDescription:
+    "स्कूल की हर कक्षा और विद्यार्थी की उपस्थिति देखें। कक्षा शिक्षक उपस्थिति दर्ज करते हैं; अधिकृत कर्मचारी जमा रिकॉर्ड में सुधार कर सकते हैं।",
+  todayAttendanceDetails: "{{date}} की उपस्थिति जानकारी",
+  openAttendance: "उपस्थिति खोलें",
+  attendanceTotalStudents: "विद्यार्थी",
+  attendanceUnmarked: "अंकित नहीं",
+  attendanceBySection: "कक्षा और सेक्शन के अनुसार उपस्थिति",
+  classSection: "कक्षा और सेक्शन",
+  allStudentAttendance: "सभी विद्यार्थियों की उपस्थिति",
+  filterSection: "सेक्शन चुनें",
+  attendancePageDetails:
+    "पृष्ठ {{page}} · प्रति पृष्ठ {{pageSize}} · कुल {{total}} विद्यार्थी",
+  previousPage: "पिछला",
+  nextPage: "अगला",
+  noAttendanceDetails: "इस तारीख के लिए कोई नामांकित विद्यार्थी नहीं मिला।",
+  noAttendanceSections: "इस तारीख के लिए कोई निर्धारित कक्षा नहीं है",
+  attendanceLoadFailed: "उपस्थिति लोड नहीं हुई। रीफ़्रेश करके फिर प्रयास करें।",
+  attendanceSaveFailed: "उपस्थिति सहेजी नहीं जा सकी।",
+  attendanceSaved: "उपस्थिति सहेजी गई।",
+  attendanceCorrectionSaved: "उपस्थिति सुधार सहेजा और दर्ज किया गया।",
+  onlyClassTeacherMarks:
+    "प्रारंभिक उपस्थिति केवल निर्धारित कक्षा शिक्षक जमा कर सकते हैं। मौजूदा रिकॉर्ड में कारण देकर सुधार किया जा सकता है।",
+  correctionHistory: "सुधार इतिहास ({{count}})",
+  attendanceCount: "{{count}} विद्यार्थी",
+  markAllPresent: "सभी को उपस्थित चिह्नित करें",
+  attendanceNoStudents:
+    "इस तारीख को इस कक्षा में कोई सक्रिय नामांकित विद्यार्थी नहीं है।",
+  attendanceStudent: "विद्यार्थी",
+  attendanceStatus: "स्थिति",
+  attendanceCorrection: "सुधार",
+  correctionReason: "सुधार का कारण",
+  saveCorrection: "सुधार सहेजें",
+  saveAttendance: "उपस्थिति सहेजें",
+  attendanceCounts:
+    "उपस्थित: {{present}} · अनुपस्थित: {{absent}} · देर से: {{late}} · छूट: {{excused}}",
+  attendance_PRESENT: "उपस्थित",
+  attendance_ABSENT: "अनुपस्थित",
+  attendance_LATE: "देर से",
+  attendance_EXCUSED: "छूट",
 } as const;
 
 export default hi;

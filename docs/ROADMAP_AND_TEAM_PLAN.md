@@ -65,3 +65,17 @@ This plan assigns team ownership; it does not replace requirements or approvals.
 - `04_DATA_MODEL_AND_DATABASE_RULES.md` and `05_API_AND_INTEGRATION_CONTRACTS.md` for persistence and API rules.
 - `06_SECURITY_PRIVACY_COMPLIANCE.md` and `10_AI_CODING_RULES_MASTER.md` for security, privacy, critical-task approval, and AI workflow.
 - `08_DELIVERY_TESTING_DEPLOYMENT.md`, `09_REPORTS_AUTOMATION_AND_OPERATIONS.md`, and `11_PROJECT_TRACKING_AND_GOVERNANCE.md` for CI, operations, release and change-control gates.
+
+## Dated roadmap decision — 2026-12-03 13:35 IST
+
+The team agreed to defer implementation of **M1 Admissions** and **M3 Fees and Payments** because neither workflow is an immediate school need. This dated decision changes near-term scheduling only; the requirements and original module order above are retained for future reference.
+
+- M1 and M3 are deferred, not complete or cancelled. Do not start their schemas, APIs, provider integrations, or user flows until the team reprioritizes them.
+- Continue using M2's authorized student, guardian, enrollment, and import workflows for current school records. Do not add temporary fee balances or payment states to M2 student records.
+- Preserve M2's canonical identifiers and API boundaries. When M1 resumes, approved applications must create/link canonical M2 records through a reviewed, idempotent conversion. When M3 resumes, it owns invoices, payments, receipts, and balances.
+- Before restarting either module, confirm the workflow and owner with the team, review the relevant requirements and checklist, and obtain the required approvals for child consent/documents or financial processing.
+- The M1 planning checklist is `M1_ADMISSIONS_IMPLEMENTATION_CHECKLIST.md`; its unchecked items remain pending while M1 is deferred.
+
+## Dated M4 assignment update — 2026-12-03
+
+For the M4 attendance implementation branch, Vaibhav is the implementation owner and requested self-reviewer. This does not replace the independent human review required for the M4 migration and sensitive attendance data before merge. Existing module assignments elsewhere in this plan remain historical unless updated by a later dated decision.

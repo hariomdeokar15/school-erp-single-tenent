@@ -85,9 +85,10 @@ const navigation: NavigationItem[] = [
   },
   {
     label: "navAttendance",
+    to: "/attendance",
     icon: Activity,
     permission: "attendance:read",
-    comingSoon: true,
+    roles: ["OWNER", "PRINCIPAL", "TEACHER"],
   },
   {
     label: "navTransport",

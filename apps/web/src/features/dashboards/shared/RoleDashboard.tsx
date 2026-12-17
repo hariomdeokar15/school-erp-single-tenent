@@ -6,6 +6,7 @@ import { Permission } from "@schoolerp/contracts";
 import { fetchApi } from "../../../lib/api-client";
 import { useAuth } from "../../auth/AuthContext";
 import { HealthStatusWidget } from "../../health/HealthStatusWidget";
+import { AttendanceOverviewWidget } from "./AttendanceOverviewWidget";
 
 type PageResult<T> = {
   items: T[];
@@ -69,6 +70,8 @@ export function RoleDashboard({ role, roles }: RoleDashboardProps) {
     user?.permissions.includes(Permission.ACADEMIC_READ) ?? false;
   const canManageUsers =
     user?.permissions.includes(Permission.USER_MANAGE) ?? false;
+  const canReadAttendance =
+    user?.permissions.includes(Permission.ATTENDANCE_READ) ?? false;
 
   const students = useQuery({
     queryKey: ["dashboard", "students"],
@@ -172,6 +175,10 @@ export function RoleDashboard({ role, roles }: RoleDashboardProps) {
             {t("moduleUnavailableDescription")}
           </p>
         </section>
+      )}
+
+      {hasRole("OWNER", "PRINCIPAL") && canReadAttendance && (
+        <AttendanceOverviewWidget />
       )}
 
       {elevated && (

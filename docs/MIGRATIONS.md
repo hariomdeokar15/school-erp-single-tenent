@@ -19,3 +19,7 @@ Do not edit an applied migration to correct a schema. Add a new migration with a
 - The database name contains `test` as a separate name segment, such as `schoolerp_m2_test`
 
 The opt-in is off by default. Only use this command on a disposable database created for migration testing. Never use it on production, staging, shared development databases, or databases containing data you need to keep. The name/host check is an additional guard, not a substitute for verifying the target before running a destructive operation.
+
+## M4 attendance migration
+
+`2026120300000-M4DailyAttendance.ts` adds daily attendance records and append-only correction history. Treat it as forward-only after attendance data has been written to a real or shared database. Do not edit it after application; correct schema issues with a later migration. Its `down()` method refuses to run when attendance session, record, correction, or request rows exist. Any revert experiment must still use the guarded command against a disposable local test database.

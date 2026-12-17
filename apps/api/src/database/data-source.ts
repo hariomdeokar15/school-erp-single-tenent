@@ -22,6 +22,10 @@ import { Guardian } from "../academic/entities/guardian.entity";
 import { StudentGuardian } from "../academic/entities/student-guardian.entity";
 import { Enrollment } from "../academic/entities/enrollment.entity";
 import { EnrollmentPlacement } from "../academic/entities/enrollment-placement.entity";
+import { AttendanceSession } from "../attendance/entities/attendance-session.entity";
+import { AttendanceRecord } from "../attendance/entities/attendance-record.entity";
+import { AttendanceCorrection } from "../attendance/entities/attendance-correction.entity";
+import { AttendanceBatchRequest } from "../attendance/entities/attendance-batch-request.entity";
 
 // The CLI runs from apps/api. Load its local file first and the repository file
 // as a fallback; existing process environment values always take precedence.
@@ -55,6 +59,10 @@ export const dataSourceOptions: DataSourceOptions = {
     StudentGuardian,
     Enrollment,
     EnrollmentPlacement,
+    AttendanceSession,
+    AttendanceRecord,
+    AttendanceCorrection,
+    AttendanceBatchRequest,
   ],
   migrations: [__dirname + "/migrations/*.{ts,js}"],
   synchronize: false, // Strict migration discipline

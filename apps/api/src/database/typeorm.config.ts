@@ -21,6 +21,10 @@ import { Guardian } from "../academic/entities/guardian.entity";
 import { StudentGuardian } from "../academic/entities/student-guardian.entity";
 import { Enrollment } from "../academic/entities/enrollment.entity";
 import { EnrollmentPlacement } from "../academic/entities/enrollment-placement.entity";
+import { AttendanceSession } from "../attendance/entities/attendance-session.entity";
+import { AttendanceRecord } from "../attendance/entities/attendance-record.entity";
+import { AttendanceCorrection } from "../attendance/entities/attendance-correction.entity";
+import { AttendanceBatchRequest } from "../attendance/entities/attendance-batch-request.entity";
 
 export const getTypeOrmConfig = (
   configService: ConfigService,
@@ -51,6 +55,10 @@ export const getTypeOrmConfig = (
       StudentGuardian,
       Enrollment,
       EnrollmentPlacement,
+      AttendanceSession,
+      AttendanceRecord,
+      AttendanceCorrection,
+      AttendanceBatchRequest,
     ],
     migrations: [__dirname + "/migrations/*.{ts,js}"],
     synchronize: false, // Never auto-synchronize in production or dev
